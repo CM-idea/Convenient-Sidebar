@@ -88,6 +88,32 @@ body {
   background: #eaf2ff;
 }
 
+.shortcuts-grid--adjust.shortcuts-grid--dragging .shortcut-item__link {
+  cursor: grabbing;
+}
+
+.shortcuts-grid--adjust .shortcut-item__link {
+  cursor: grab;
+}
+
+.shortcut-item--drag-origin {
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+.shortcut-item--drag-ghost {
+  position: fixed !important;
+  z-index: 2147483647;
+  margin: 0 !important;
+  pointer-events: none !important;
+  will-change: transform;
+  filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.22));
+}
+
+.shortcut-item--drag-ghost * {
+  pointer-events: none !important;
+}
+
 .toolbar-btn:last-child {
   border-right: none;
 }

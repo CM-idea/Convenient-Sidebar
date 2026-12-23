@@ -49,6 +49,7 @@ let visibleSlotCount = slotButtons.length;
 let renderedShortcuts = [];
 let deleteMode = false;
 let draggedShortcut = null;
+let gridPointerDrag = null;
 let suppressOpenUntil = 0;
 
 function searchEngineBadgeTone(id) {
@@ -482,6 +483,137 @@ function clearDragState() {
   });
 }
 
+function cleanupGridPointerDrag() {
+  const state = gridPointerDrag;
+  if (!state) return;
+  gridPointerDrag = null;
+  window.removeEventListener('pointermove', state.onMove);
+  window.removeEventListener('pointerup', state.onUp);
+  window.removeEventListener('pointercancel', state.onUp);
+  state.ghost?.remove();
+  state.card?.classList.remove('shortcut-item--drag-origin');
+  try {
+    if (state.link?.hasPointerCapture?.(state.pointerId)) {
+      state.link.releasePointerCapture(state.pointerId);
+    }
+  } catch {}
+  shortcutsGrid.classList.remove('shortcuts-grid--dragging');
+}
+
+async function applyGridPointerOrder(orderedIds) {
+  const all = getValidShortcuts(await loadShortcuts());
+  const ordered = orderedIds.map((id) => all.find((item) => item.id === id)).filter(Boolean);
+  if (ordered.length !== orderedIds.length) return;
+  const orderedSet = new Set(orderedIds);
+  const queue = [...ordered];
+  const next = all.map((item) => (orderedSet.has(item.id) ? queue.shift() : item));
+  const reordered = next.map((entry, index) => ({ ...entry, order: index }));
+  await saveShortcuts(normalizeShortcutOrder(reordered));
+  updateActiveToolbarSlot(-1);
+  await refreshUI();
+}
+
+function startGridPointerDrag(event, shortcut, card) {
+  if (!deleteMode || gridPointerDrag || event.button !== 0) return;
+  if (event.isPrimary === false) return;
+  const link = event.currentTarget;
+  const rect = card.getBoundingClientRect();
+  event.preventDefault();
+  try { link.setPointerCapture(event.pointerId); } catch {}
+
+  const state = {
+    pointerId: event.pointerId,
+    card,
+    link,
+    shortcut,
+    startX: event.clientX,
+    startY: event.clientY,
+    startCenter: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+    initialOrder: [...shortcutsGrid.querySelectorAll('.shortcut-item[data-shortcut-id]')]
+      .map((el) => el.dataset.shortcutId),
+    moved: false,
+    ghost: null,
+    onMove: null,
+    onUp: null,
+  };
+
+  state.onMove = (moveEvent) => {
+    if (moveEvent.pointerId !== state.pointerId) return;
+    const dx = moveEvent.clientX - state.startX;
+    const dy = moveEvent.clientY - state.startY;
+    if (!state.moved) {
+      if (Math.hypot(dx, dy) < 6) return;
+      state.moved = true;
+      shortcutsGrid.classList.add('shortcuts-grid--dragging');
+      const ghost = card.cloneNode(true);
+      ghost.classList.add('shortcut-item--drag-ghost');
+      ghost.style.left = `${rect.left}px`;
+      ghost.style.top = `${rect.top}px`;
+      ghost.style.width = `${rect.width}px`;
+      ghost.style.height = `${rect.height}px`;
+      document.body.appendChild(ghost);
+      state.ghost = ghost;
+      card.classList.add('shortcut-item--drag-origin');
+    }
+
+    moveEvent.preventDefault();
+    state.ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.06)`;
+
+    const hit = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+    const target = hit?.closest?.('.shortcut-item');
+    if (!target || target === card || !shortcutsGrid.contains(target) ||
+        target.classList.contains('shortcut-item--confirm') ||
+        target.classList.contains('shortcut-item--drag-ghost')) return;
+
+    const targetRect = target.getBoundingClientRect();
+    const targetCenter = {
+      x: targetRect.left + targetRect.width / 2,
+      y: targetRect.top + targetRect.height / 2,
+    };
+    const dirX = targetCenter.x - state.startCenter.x;
+    const dirY = targetCenter.y - state.startCenter.y;
+    const after = (moveEvent.clientX - targetCenter.x) * dirX +
+      (moveEvent.clientY - targetCenter.y) * dirY > 0;
+    if (after ? card.previousElementSibling === target : card.nextElementSibling === target) return;
+
+    const beforeRects = new Map(
+      [...shortcutsGrid.children].filter((el) => el !== card)
+        .map((el) => [el, el.getBoundingClientRect()])
+    );
+    shortcutsGrid.insertBefore(card, after ? target.nextSibling : target);
+    if (typeof Element.prototype.animate === 'function') {
+      for (const [el, beforeRect] of beforeRects) {
+        const afterRect = el.getBoundingClientRect();
+        const ox = beforeRect.left - afterRect.left;
+        const oy = beforeRect.top - afterRect.top;
+        if (!ox && !oy) continue;
+        el.animate(
+          [{ transform: `translate(${ox}px, ${oy}px)` }, { transform: 'translate(0, 0)' }],
+          { duration: 180, easing: 'ease-out' }
+        );
+      }
+    }
+  };
+
+  state.onUp = (upEvent) => {
+    if (upEvent.pointerId !== state.pointerId) return;
+    const newOrder = [...shortcutsGrid.querySelectorAll('.shortcut-item[data-shortcut-id]')]
+      .map((el) => el.dataset.shortcutId);
+    const changed = state.moved && newOrder.some((id, index) => id !== state.initialOrder[index]);
+    cleanupGridPointerDrag();
+    if (changed) {
+      void applyGridPointerOrder(newOrder).catch((error) => {
+        console.warn('[便捷边栏] 保存拖拽顺序失败:', error);
+      });
+    }
+  };
+
+  gridPointerDrag = state;
+  window.addEventListener('pointermove', state.onMove);
+  window.addEventListener('pointerup', state.onUp);
+  window.addEventListener('pointercancel', state.onUp);
+}
+
 function startShortcutDrag(event, shortcut) {
   draggedShortcut = shortcut;
   event.dataTransfer.effectAllowed = 'move';
@@ -747,22 +879,30 @@ async function handleGridAddClick() {
 }
 
 function renderShortcutsGrid(shortcuts) {
+  if (gridPointerDrag) cleanupGridPointerDrag();
   shortcutsGrid.innerHTML = '';
+  shortcutsGrid.classList.toggle('shortcuts-grid--adjust', deleteMode);
 
   const items = getGridShortcuts(shortcuts);
 
   items.forEach((item) => {
     const card = document.createElement('div');
     card.className = 'shortcut-item';
+    card.dataset.shortcutId = item.id;
     const link = document.createElement('button');
     link.type = 'button';
     link.className = 'shortcut-item__link';
     link.title = deleteMode ? `${item.title}（拖动调整顺序）` : item.title;
-    link.draggable = true;
-    link.addEventListener('dragstart', (event) => startShortcutDrag(event, item));
-    card.addEventListener('dragover', (event) => allowShortcutDrop(event, item));
-    card.addEventListener('dragleave', () => card.classList.remove('shortcut--drag-over'));
-    card.addEventListener('drop', (event) => dropShortcut(event, item));
+    link.draggable = !deleteMode;
+    if (deleteMode) {
+      link.style.touchAction = 'none';
+      link.addEventListener('pointerdown', (event) => startGridPointerDrag(event, item, card));
+    } else {
+      link.addEventListener('dragstart', (event) => startShortcutDrag(event, item));
+      card.addEventListener('dragover', (event) => allowShortcutDrop(event, item));
+      card.addEventListener('dragleave', () => card.classList.remove('shortcut--drag-over'));
+      card.addEventListener('drop', (event) => dropShortcut(event, item));
+    }
 
     const iconUrl = resolveShortcutIcon(item);
     if (iconUrl) {
