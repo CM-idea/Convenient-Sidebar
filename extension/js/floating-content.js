@@ -210,7 +210,7 @@ if (!globalThis.__convenientSidebarFloating) {
       .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}
       .dock{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:6px}
       .icon{display:inline-block;flex:none;width:18px;height:18px;background-color:currentColor;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:contain;mask-size:contain}
-      .icon--dock{-webkit-mask-image:url("${chrome.runtime.getURL('icons/unfold.svg')}");mask-image:url("${chrome.runtime.getURL('icons/unfold.svg')}")}
+      .icon--dock{-webkit-mask-image:url("${chrome.runtime.getURL('icons/fold.svg')}");mask-image:url("${chrome.runtime.getURL('icons/fold.svg')}")}
       .refresh{width:30px;height:30px;border-radius:6px;font-size:23px;line-height:1}
       .close{width:30px;height:30px;border-radius:6px;font-size:24px;line-height:1}
       .header button:hover{background:#eef3f8}
