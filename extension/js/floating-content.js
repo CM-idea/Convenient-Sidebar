@@ -3,6 +3,7 @@ if (!globalThis.__convenientSidebarFloating) {
   globalThis.__convenientSidebarFloating = true;
   const RAIL = 48;
   const HOME_URL = 'sidebar-home://quick-access';
+  const FLOATING_PAGE_ID = '__page__';
   let host, rail, panel, frame, titleElement;
   let width = 420;
   let selectedId = null;
@@ -134,8 +135,24 @@ if (!globalThis.__convenientSidebarFloating) {
   function updatePanelTitle(id) {
     const shortcut = shortcuts.find((item) => item.id === id);
     const label = id === '__add__' ? '添加快捷访问' : (shortcut?.title || '便捷边栏');
+    setPanelTitle(label);
+  }
+  function setPanelTitle(label) {
     if (titleElement) titleElement.textContent = label;
     if (frame) frame.title = label;
+  }
+  function showPageUrl(url, title = '', requestMobile = false) {
+    if (!panel || !/^https?:\/\//i.test(url || '')) return;
+    selectedId = FLOATING_PAGE_ID;
+    let fallbackTitle = '便捷边栏';
+    try { fallbackTitle = new URL(url).hostname || fallbackTitle; } catch {}
+    setPanelTitle(title || fallbackTitle);
+    panel.hidden = false;
+    resizeHost();
+    markSelected();
+    const params = new URLSearchParams({ floating: '1', url });
+    if (requestMobile) params.set('mobile', '1');
+    frame.src = chrome.runtime.getURL(`sidepanel.html?${params.toString()}`);
   }
   function button(label, title, onClick, className = 'rail-button') {
     const el = document.createElement('button');
@@ -187,8 +204,9 @@ if (!globalThis.__convenientSidebarFloating) {
         typeof item.title === 'string' && typeof item.url === 'string')
       .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
     renderRail();
-    if (selectedId && selectedId !== '__add__' && !shortcuts.some((item) => item.id === selectedId)) hidePanel();
-    if (selectedId) updatePanelTitle(selectedId);
+    if (selectedId && selectedId !== '__add__' && selectedId !== FLOATING_PAGE_ID &&
+        !shortcuts.some((item) => item.id === selectedId)) hidePanel();
+    if (selectedId && selectedId !== FLOATING_PAGE_ID) updatePanelTitle(selectedId);
   }
 
   async function showRail() {
@@ -291,7 +309,16 @@ if (!globalThis.__convenientSidebarFloating) {
 
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
     if (message?.type === 'FLOATING_OPEN') {
-      showRail().then(() => respond({ ok: true })).catch((error) => respond({ ok: false, error: String(error) }));
+      showRail().then(() => {
+        if (message.shortcutId &&
+            (message.shortcutId === '__add__' || message.shortcutId === 'bm-default-home' ||
+              shortcuts.some((item) => item.id === message.shortcutId))) {
+          showPanel(message.shortcutId);
+        } else if (message.pageUrl) {
+          showPageUrl(message.pageUrl, message.pageTitle || '', message.pageMobile === true);
+        }
+        respond({ ok: true });
+      }).catch((error) => respond({ ok: false, error: String(error) }));
       return true;
     }
     if (message?.type === 'FLOATING_CLOSE') {

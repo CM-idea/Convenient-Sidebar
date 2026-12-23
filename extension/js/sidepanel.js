@@ -1079,7 +1079,9 @@ async function init() {
   });
   applyToolbarIcon(currentSettings).catch(() => {});
 
-  const railShortcut = floatingView ? new URLSearchParams(location.search).get('rail') : null;
+  const floatingParams = floatingView ? new URLSearchParams(location.search) : null;
+  const railShortcut = floatingParams?.get('rail') || null;
+  const floatingUrl = floatingParams?.get('url') || '';
   if (railShortcut === '__add__') {
     showQuickAccessHome();
     await openModal(null, await getCurrentTab());
@@ -1094,6 +1096,13 @@ async function init() {
         console.warn('[便捷边栏] 悬浮窗口无法加载快捷访问:', error);
         showQuickAccessHome();
       }
+    }
+  } else if (floatingUrl) {
+    try {
+      await loadUrlInSidebarFrame(floatingUrl, floatingParams?.get('mobile') === '1');
+    } catch (error) {
+      console.warn('[便捷边栏] 悬浮窗口无法加载当前页面:', error);
+      showQuickAccessHome();
     }
   } else {
     await applyStartupView(currentSettings);
@@ -1135,11 +1144,41 @@ embedFallbackOpenTab.addEventListener('click', () => {
   }
 });
 
+function getCurrentEmbeddedPageContext() {
+  if (pageView.hidden) return null;
+  const pageUrl = startupFrame.getAttribute('src') || startupFrame.src || '';
+  if (!/^https?:\/\//i.test(pageUrl)) return null;
+
+  let match = null;
+  try {
+    const currentUrl = new URL(pageUrl).href;
+    match = getVisibleShortcuts(renderedShortcuts).find((item) => {
+      if (SidebarHome.isHomeUrl(item.url)) return false;
+      try { return new URL(item.url).href === currentUrl; } catch { return false; }
+    }) || null;
+  } catch {}
+
+  let pageTitle = match?.title || '';
+  if (!pageTitle) {
+    try { pageTitle = new URL(pageUrl).hostname; } catch {}
+  }
+  return {
+    shortcutId: match?.id || '',
+    pageUrl,
+    pageTitle,
+    pageMobile: Boolean(match?.requestMobile),
+  };
+}
+
 document.getElementById('float-mode-button').addEventListener('click', async () => {
   const button = document.getElementById('float-mode-button');
   button.disabled = true;
   try {
-    const result = await chrome.runtime.sendMessage({ type: 'FLOATING_FROM_DOCK' });
+    const pageContext = getCurrentEmbeddedPageContext();
+    const result = await chrome.runtime.sendMessage({
+      type: 'FLOATING_FROM_DOCK',
+      ...(pageContext || {}),
+    });
     if (!result?.ok) throw new Error(result?.error || '无法打开悬浮边栏');
   } catch (error) {
     window.alert(error.message || '悬浮边栏暂不可用');

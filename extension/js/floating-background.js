@@ -24,20 +24,21 @@ function canFloatOn(tab) {
   return Boolean(tab?.id && (/^(?:https?|file):\/\//i.test(tab.url || '') || isOwnExtensionPage(tab)));
 }
 
-async function tellFloatingTab(tab, type) {
+async function tellFloatingTab(tab, type, payload = {}) {
   if (!canFloatOn(tab)) throw new Error('当前页面不支持竖向悬浮（浏览器内置设置页等受保护页面无法注入）');
+  const message = { type, ...payload };
   try {
-    return await chrome.tabs.sendMessage(tab.id, { type });
+    return await chrome.tabs.sendMessage(tab.id, message);
   } catch (error) {
     if (type !== 'FLOATING_OPEN') throw error;
     if (isOwnExtensionPage(tab)) {
       // 扩展自身设置页通过 runtime 消息驱动悬浮脚本。
-      return chrome.runtime.sendMessage({ type });
+      return chrome.runtime.sendMessage(message);
     }
     try {
       // A newly opened tab can receive a click before its content script loads.
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['js/floating-content.js'] });
-      return await chrome.tabs.sendMessage(tab.id, { type });
+      return await chrome.tabs.sendMessage(tab.id, message);
     } catch (injectError) {
       throw new Error('当前页面不允许注入竖向悬浮图标栏（浏览器内置页面受保护）');
     }
@@ -63,10 +64,15 @@ function showFloatingError(error) {
   setTimeout(() => chrome.action.setBadgeText({ text: '' }), 3500);
 }
 
-async function switchFromSidePanel(sendResponse) {
+async function switchFromSidePanel(sendResponse, message = {}) {
   try {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    const result = await tellFloatingTab(tab, 'FLOATING_OPEN');
+    const payload = {};
+    if (typeof message.shortcutId === 'string' && message.shortcutId) payload.shortcutId = message.shortcutId;
+    if (typeof message.pageUrl === 'string' && /^https?:\/\//i.test(message.pageUrl)) payload.pageUrl = message.pageUrl;
+    if (typeof message.pageTitle === 'string' && message.pageTitle) payload.pageTitle = message.pageTitle;
+    if (message.pageMobile === true) payload.pageMobile = true;
+    const result = await tellFloatingTab(tab, 'FLOATING_OPEN', payload);
     if (!result?.ok) throw new Error(result?.error || '无法显示悬浮窗口');
     await updateFloatingWindow(tab.windowId, true);
     await setDisplayMode('floating');
@@ -148,7 +154,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
   if (message?.type === 'FLOATING_FROM_DOCK') {
-    switchFromSidePanel(sendResponse);
+    switchFromSidePanel(sendResponse, message);
     return true;
   }
   if (message?.type === 'FLOATING_DISMISS' && sender.tab) {
