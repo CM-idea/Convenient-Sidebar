@@ -1,63 +1,34 @@
-# 便捷边栏
+<h1 align="center">便捷边栏</h1>
 
-Chrome / Edge 浏览器侧边栏插件，提供快捷访问、网页嵌入浏览等能力。
+<p align="center">一款轻量化的 Chrome / Edge 浏览器侧边栏扩展，集成快捷访问、网页嵌入浏览、搜索引擎、自定义图标和竖向悬浮模式，让你无需切换页面即可快速访问常用网站。</p>
+
+<p align="center">
+  <a href="#功能特性">功能特性</a> ·
+  <a href="#安装">安装</a> ·
+  <a href="#使用">使用</a> ·
+  <a href="#贡献者">贡献者</a>
+</p>
+
+<p align="center">简体中文 | <a href="README.md">English</a></p>
+
+<p align="center">
+  <a href="https://github.com/CM-idea/Convenient-Sidebar/releases/latest"><img src="https://img.shields.io/github/v/release/CM-idea/Convenient-Sidebar?label=release&style=flat-square&color=2ea44f" alt="release"></a>
+  <a href="https://github.com/CM-idea/Convenient-Sidebar/releases"><img src="https://img.shields.io/github/downloads/CM-idea/Convenient-Sidebar/total?label=downloads&style=flat-square&color=0969da" alt="downloads"></a>
+  <a href="https://github.com/CM-idea/Convenient-Sidebar/stargazers"><img src="https://img.shields.io/github/stars/CM-idea/Convenient-Sidebar?label=stars&style=flat-square&color=fe7d37" alt="stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-8b5cf6?style=flat-square" alt="license"></a>
+  <img src="https://img.shields.io/badge/platform-Chrome%20%2F%20Edge-1683c7?style=flat-square" alt="platform">
+</p>
 
 ## 功能特性
 
-### 快捷访问管理
-- 支持添加常用网站到侧边栏工具栏（最多 7 个快捷槽位）和网格视图
-- 支持自定义站点图标，可自动抓取站点 favicon 或本地上传
-- 支持拖拽排序
-- 可将顶部工具栏快捷方式、网格卡片或悬浮图标栏中的快捷方式拖到浏览器标签栏或地址栏打开对应网页；拖到侧栏搜索框会直接打开该网页。内嵌侧栏与悬浮视图的行为一致
-- 支持「调整」模式，集中显示快捷方式的移除按钮；进入后网格末尾会出现「确认」卡片，底部操作卡片保持不变
-- 主页快捷方式可移除；移除后保留置灰条目，点击恢复按钮即可恢复
-- 溢出快捷方式自动收纳至下拉菜单
+- **快捷访问**：在网格与顶部工具栏中管理常用网站，支持拖拽排序、自定义图标、调整模式和溢出收纳；首次使用内置常用 AI 与翻译快捷方式。
+- **网页嵌入**：在侧边栏内直接打开网页，可选移动端 UA 模拟，也可切换为在新标签页打开。
+- **搜索引擎**：独立管理 Google、Bing、百度及自定义搜索引擎，支持排序、增删和恢复默认项。
+- **竖向悬浮**：在受支持的网页右侧显示快捷图标栏，以贴合边缘的浮窗打开页面，可调整宽度、保留当前页面并切换回原生侧栏。
+- **个性化**：提供亮色、暗色、蓝色、自定义颜色及自定义图标，设置同时应用于工具栏和扩展页面标签图标。
+- **数据同步与备份**：支持 JSON 导入导出，并通过 Edge 账号跨设备同步设置、快捷访问和显示方式。
 
-### 默认快捷访问
-- 首次加载时自动加入常用通用 AI 与翻译快捷方式：Gemini、ChatGPT、DeepSeek、谷歌翻译、微软翻译、有道翻译、Claude、Kimi、豆包
-- 插件不内置品牌 logo；初始化快捷方式后读取对应网站声明的 favicon（优先 `<link rel="icon">`），并保存到插件本地存储的快捷方式图标中
-- 有道翻译默认开启移动端模拟（Android Chrome）
-- 默认快捷方式只在首次加载时写入，之后可以自由编辑或删除，不会被重新加回
-
-### 侧边栏嵌入浏览
-- 在侧边栏内以 iframe 形式打开网页，无需离开当前页面
-- **突破 iframe 检测**：自动移除 `X-Frame-Options`、`Content-Security-Policy` 及 Cookie 同站限制（`SameSite`/`Secure`/`Partitioned`），绕过网站对 iframe 嵌入的拦截
-- 支持模拟移动端 User-Agent 访问（Android Chrome）
-
-### 搜索引擎
-- 「搜索设置」是独立标签页，以快捷访问列表的形式管理搜索引擎
-- 每行包含序号、图标、名字和网址，可拖拽排序、新增、删除或修改；默认三个引擎的网址不可修改，网址中的 `%s` 会替换为搜索词
-- 默认的谷歌、必应、百度搜索引擎与主页快捷方式一样：移除后保留置灰条目，删除按钮变为恢复按钮，点击可恢复
-- 序号仅作展示；侧边栏搜索框可切换已配置的搜索引擎
-
-### 加载模式
-- **侧边栏加载**：在侧边栏内嵌框架中打开
-- **浏览器加载**：在新标签页中打开
-
-### 显示方式
-- 在「设置 → 基础设置 → 显示方式」中可选择 **默认**（Edge 原生侧边栏）或 **竖向悬浮**
-- 也可点击侧边栏底部居中的 **收起** 卡片快速切换；切换到竖向悬浮后，受支持的网页右侧会常驻一列快捷图标
-- 当侧栏正在显示某个网页时点击 **收起**，该网页会直接在竖向悬浮窗口的内页中继续打开
-- 网页为右侧图标列预留 48 像素，贴在右侧的网页固定按钮也会尝试移开
-- 点击图标，在图标列左侧打开贴合上下边缘的悬浮窗口；标题显示当前快捷方式名称，标题栏只有刷新（使用重置.svg）和关闭按钮；悬浮时不显示顶部横向导航栏
-- 图标列底部依次可切回原生侧边栏、添加快捷访问或隐藏图标列；隐藏后点击扩展工具栏图标可重新显示
-- 拖动悬浮窗口左侧边缘可调整宽度，宽度不会超过当前网页可用区域
-- 基础设置的「标签数量」可设置顶部横向显示的快捷方式数量（1~7，默认 7），更多菜单不计入数量
-- **兼容范围**：支持 `http://`、`https://` 网页，已授权访问的 `file://` 页面，以及扩展自身的设置页
-- **不受支持**：`edge://`、`chrome://` 等浏览器内置页面（包括浏览器设置、扩展管理等）和其他扩展页面或商店页面。Chromium 的安全策略禁止扩展向此类页面注入脚本与样式，因此无法在这些页面显示竖向悬浮界面
-
-### 启动页设置
-- 快捷访问主页
-- 自定义启动网址
-
-### 工具栏图标
-- 亮色图标 / 暗色图标 / 蓝色图标 / 自定义图标（支持上传本地图片）
-- 自定义颜色：在自定义颜色输入框输入十六进制色值后即时生效（支持 `#RGB`、`#RRGGBB`、`#RRGGBBAA`）
-
-### 跨设备同步
-- 同一 Edge 账号开启同步，并在每台电脑加载本仓库的相同版本后，设置、快捷访问网址与排序、悬浮模式和宽度会通过浏览器同步存储更新
-- 本地上传的图标和站点图标文件不占用同步额度；另一台电脑会重新获取站点图标，可单独上传自定义图标
-- 同步状态显示在设置页的「导入与导出」标签中；快捷访问太多超过浏览器同步额度时，本地数据仍保留，可使用 JSON 备份
+> 竖向悬浮仅适用于受支持的普通网页（`http://`、`https://`、已授权的 `file://` 页面及扩展设置页）；`edge://`、`chrome://` 等浏览器内置页面受安全策略保护，无法注入悬浮界面。
 
 ## 安装
 
@@ -111,10 +82,15 @@ Chrome / Edge 浏览器侧边栏插件，提供快捷访问、网页嵌入浏览
 - **chrome.storage** — 本地缓存与跨设备同步配置
 - **Content Script (MAIN world)** — 在 iframe 中注入 UA 模拟与 Cookie 处理
 
-## 作者
+## 贡献者
 
-- [刘已然](https://cheng.me/)
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/CM-idea"><img src="https://github.com/CM-idea.png" width="80" height="80" alt="CM-idea"><br><sub>CM-idea</sub></a></td>
+    <td align="center"><a href="https://github.com/PEIT98"><img src="https://github.com/PEIT98.png" width="80" height="80" alt="PEIT98"><br><sub>PEIT98</sub></a></td>
+  </tr>
+</table>
 
-## 许可
+## 许可证
 
-GPL
+便捷边栏以 GPL-3.0 协议开源，全文见 [LICENSE](LICENSE)。
