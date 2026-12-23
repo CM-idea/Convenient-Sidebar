@@ -30,7 +30,8 @@
     {
       "matches": [
         "http://*/*",
-        "https://*/*"
+        "https://*/*",
+        "file:///*"
       ],
       "js": [
         "js/floating-content.js"
@@ -53,11 +54,13 @@
     {
       "resources": [
         "sidepanel.html",
-        "icons/home.svg"
+        "icons/home.svg",
+        "icons/dock-layout.svg"
       ],
       "matches": [
         "http://*/*",
-        "https://*/*"
+        "https://*/*",
+        "file:///*"
       ]
     }
   ],

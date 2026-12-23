@@ -140,6 +140,14 @@ if (!globalThis.__convenientSidebarFloating) {
     el.addEventListener('click', onClick);
     return el;
   }
+  function iconButton(iconClass, title, onClick, className = 'rail-button') {
+    const el = button('', title, onClick, className);
+    const icon = document.createElement('span');
+    icon.className = `icon ${iconClass}`;
+    icon.setAttribute('aria-hidden', 'true');
+    el.appendChild(icon);
+    return el;
+  }
   function renderRail() {
     if (!rail) return;
     const list = rail.querySelector('.rail-list');
@@ -200,7 +208,9 @@ if (!globalThis.__convenientSidebarFloating) {
       .panel[hidden]{display:none}
       .header{display:flex;align-items:center;gap:8px;height:48px;min-height:48px;padding:0 9px 0 16px;border-bottom:1px solid #e5e7eb}
       .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}
-      .dock{padding:6px;border-radius:6px;font-size:12px;white-space:nowrap}
+      .dock{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:6px}
+      .icon{display:inline-block;flex:none;width:18px;height:18px;background-color:currentColor;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:contain;mask-size:contain}
+      .icon--dock{-webkit-mask-image:url("${chrome.runtime.getURL('icons/dock-layout.svg')}");mask-image:url("${chrome.runtime.getURL('icons/dock-layout.svg')}")}
       .refresh{width:30px;height:30px;border-radius:6px;font-size:23px;line-height:1}
       .close{width:30px;height:30px;border-radius:6px;font-size:24px;line-height:1}
       .header button:hover{background:#eef3f8}
@@ -217,7 +227,7 @@ if (!globalThis.__convenientSidebarFloating) {
     const title = document.createElement('span');
     title.className = 'title';
     title.textContent = '便捷边栏';
-    const dock = button('停靠', '切换到 Edge 原生侧边栏', () => {
+    const dock = iconButton('icon--dock', '切换到 Edge 原生侧边栏', () => {
       chrome.runtime.sendMessage({ type: 'FLOATING_DOCK' }, (reply) => {
         if (chrome.runtime.lastError || !reply?.ok) console.warn('[便捷边栏] 停靠失败', chrome.runtime.lastError || reply?.error);
       });
@@ -255,7 +265,7 @@ if (!globalThis.__convenientSidebarFloating) {
     footer.className = 'rail-footer';
     footer.append(
       button('+', '添加快捷访问', () => showPanel('__add__')),
-      button('▣', '切换到 Edge 原生侧边栏', () => dock.click()),
+      iconButton('icon--dock', '切换到 Edge 原生侧边栏', () => dock.click()),
       button('×', '隐藏图标栏（点击扩展图标重新打开）', () => {
         chrome.runtime.sendMessage({ type: 'FLOATING_DISMISS' });
         hideRail();

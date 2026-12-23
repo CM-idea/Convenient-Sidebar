@@ -843,4 +843,28 @@ body {
 }
 .display-mode-bar button:hover { background: #dbeafe; }
 .display-mode-bar button:disabled { opacity: .55; cursor: wait; }
+.display-mode-bar .display-mode-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+.display-mode-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.display-mode-icon--float {
+  -webkit-mask-image: url("../icons/float-mode.svg");
+  mask-image: url("../icons/float-mode.svg");
+}
 body.floating-view .display-mode-bar { display: none; }

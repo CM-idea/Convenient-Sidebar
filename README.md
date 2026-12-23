@@ -31,6 +31,16 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 - **Sidebar mode**: Open pages in an embedded iframe within the sidebar
 - **Browser mode**: Open pages in a new tab
 
+### Display Mode
+- Choose **默认** (the native Edge side panel) or **竖向悬浮** (vertical floating rail) under Settings → Basic → Display mode
+- The vertical floating shortcut icon at the top of the side panel toggles the same mode; in floating mode, a persistent icon rail appears on the right side of regular web pages
+- Pages reserve 48 px for the rail, and fixed buttons near the right edge try to move out of its way
+- Click an icon to open an overlay panel to the left of the rail; use ↻ in the title bar to refresh, × to close only the panel, and the rail stays visible
+- The rail footer can add shortcuts, switch back to the native sidebar, or hide the rail; click the extension toolbar icon to show it again
+- Drag the left edge of the floating panel to resize it; its width is limited to the available page area
+- Supports all injectable regular pages (including `file://` pages when file access is allowed) and the extension's own settings page
+- Built-in browser pages such as `edge://settings` and `chrome://extensions` are protected by the browser and cannot host the floating rail
+
 ### Startup Page
 - Quick access home view
 - Custom startup URL

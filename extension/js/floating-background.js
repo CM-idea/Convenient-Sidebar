@@ -16,19 +16,31 @@ async function setDisplayMode(mode) {
   await chrome.action.setTitle({ title: mode === 'floating' ? '显示或隐藏右侧图标栏' : '打开侧边栏' });
 }
 
+function isOwnExtensionPage(tab) {
+  return Boolean(tab?.url && tab.url.startsWith(chrome.runtime.getURL('')));
+}
+
 function canFloatOn(tab) {
-  return Boolean(tab?.id && /^https?:\/\//i.test(tab.url || ''));
+  return Boolean(tab?.id && (/^(?:https?|file):\/\//i.test(tab.url || '') || isOwnExtensionPage(tab)));
 }
 
 async function tellFloatingTab(tab, type) {
-  if (!canFloatOn(tab)) throw new Error('此页面不支持悬浮模式，请打开普通网页重试');
+  if (!canFloatOn(tab)) throw new Error('当前页面不支持竖向悬浮（浏览器内置设置页等受保护页面无法注入）');
   try {
     return await chrome.tabs.sendMessage(tab.id, { type });
   } catch (error) {
     if (type !== 'FLOATING_OPEN') throw error;
-    // A newly opened tab can receive a click before its content script loads.
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['js/floating-content.js'] });
-    return chrome.tabs.sendMessage(tab.id, { type });
+    if (isOwnExtensionPage(tab)) {
+      // 扩展自身设置页通过 runtime 消息驱动悬浮脚本。
+      return chrome.runtime.sendMessage({ type });
+    }
+    try {
+      // A newly opened tab can receive a click before its content script loads.
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['js/floating-content.js'] });
+      return await chrome.tabs.sendMessage(tab.id, { type });
+    } catch (injectError) {
+      throw new Error('当前页面不允许注入竖向悬浮图标栏（浏览器内置页面受保护）');
+    }
   }
 }
 
@@ -85,7 +97,7 @@ function initFloatingPanelBehavior() {
 chrome.action.onClicked.addListener(async (tab) => {
   if (await getDisplayMode() !== 'floating') return;
   try {
-    if (!canFloatOn(tab)) throw new Error('此页面不支持网页图标栏，请打开普通网页重试');
+    if (!canFloatOn(tab)) throw new Error('当前页面不支持竖向悬浮（浏览器内置设置页等受保护页面无法注入）');
     const windows = await getFloatingWindows();
     if (windows[tab.windowId] !== false) {
       await updateFloatingWindow(tab.windowId, false);

@@ -409,6 +409,13 @@ function applySettingsToForm(settings) {
   updateCustomIconThemePreview(settings.iconCustomUrl || '');
 }
 
+function applyDisplayModeToForm(mode) {
+  const value = mode === 'floating' ? 'floating' : 'docked';
+  document.querySelectorAll('input[name="display-mode"]').forEach((input) => {
+    input.checked = input.value === value;
+  });
+}
+
 async function applyExtensionIconTheme(theme) {
   const settings = await loadSettings();
   settings.iconTheme = normalizeIconTheme(theme);
@@ -471,6 +478,19 @@ document.querySelectorAll('input[name="startup-page"], input[name="load-mode"], 
   input.addEventListener('change', persistSettingsFromForm);
 });
 
+document.querySelectorAll('input[name="display-mode"]').forEach((input) => {
+  input.addEventListener('change', async () => {
+    if (!input.checked) return;
+    try {
+      await chrome.storage.local.set({
+        panelDisplayMode: input.value === 'floating' ? 'floating' : 'docked',
+      });
+    } catch (error) {
+      console.error('切换显示方式失败:', error);
+    }
+  });
+});
+
 document.querySelectorAll('input[name="icon-theme"]').forEach((input) => {
   input.addEventListener('change', () => {
     if (!input.checked) return;
@@ -504,10 +524,16 @@ loadSettings().then(async (settings) => {
     console.error('恢复工具栏扩展图标失败:', error);
   }
 });
+chrome.storage.local.get('panelDisplayMode')
+  .then((value) => applyDisplayModeToForm(value.panelDisplayMode))
+  .catch((error) => console.warn('读取显示方式失败:', error));
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes[SETTINGS_KEY] &&
       !document.activeElement?.matches('input[type="text"], input[type="url"]')) {
     applySettingsToForm({ ...DEFAULT_SETTINGS, ...(changes[SETTINGS_KEY].newValue || {}) });
+  }
+  if (area === 'local' && changes.panelDisplayMode) {
+    applyDisplayModeToForm(changes.panelDisplayMode.newValue);
   }
 });
 initBookmarkSettings();
