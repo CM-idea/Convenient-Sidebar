@@ -11,7 +11,7 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 - Custom site icons — auto-fetch favicon or upload locally
 - Drag-and-drop reordering
 - Manage mode (“调整”) reveals the remove controls for shortcuts in one place
-- The home shortcut can be removed with a greyed placeholder that restores it via the + button
+- The home shortcut can be removed with a greyed placeholder that restores it via the restore button
 - Overflow shortcuts are automatically tucked into a dropdown menu
 
 ### Built-in Quick Access
@@ -28,7 +28,7 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 ### Search Engine
 - Search settings is its own tab and uses the same manageable list style as quick access
 - Each row has an index, icon, name, and URL; drag to reorder, or add, remove, and edit entries. URLs of the three default engines are read-only; `%s` in the URL is replaced with the search term
-- The default Google, Bing, and Baidu engines behave like the home shortcut: removal leaves a greyed row whose delete button becomes + to restore it
+- The default Google, Bing, and Baidu engines behave like the home shortcut: removal leaves a greyed row whose delete button becomes a restore button
 - Row numbers are display-only; the sidebar search box switches between configured engines
 
 ### Load Mode

@@ -666,7 +666,7 @@ function renderSearchEngineList() {
       removeBtn.className = isHidden ? 'bookmark-row__add bookmark-row__restore' : 'bookmark-row__remove';
       removeBtn.title = isHidden ? '恢复搜索引擎' : '移除搜索引擎';
       removeBtn.setAttribute('aria-label', removeBtn.title);
-      removeBtn.innerHTML = isHidden ? PLUS_ICON_SVG : CLOSE_ICON_SVG;
+      removeBtn.innerHTML = isHidden ? '' : CLOSE_ICON_SVG;
       removeBtn.addEventListener('click', async () => {
         engine.hidden = engine.hidden !== true;
         if (await persistSearchEngineRows()) renderSearchEngineList();
@@ -1289,7 +1289,7 @@ function renderBookmarkList() {
       toggleBtn.className = isHomeHidden ? 'bookmark-row__add bookmark-row__restore' : 'bookmark-row__remove';
       toggleBtn.title = isHomeHidden ? '恢复主页快捷访问' : '删除主页快捷访问';
       toggleBtn.setAttribute('aria-label', toggleBtn.title);
-      toggleBtn.innerHTML = isHomeHidden ? PLUS_ICON_SVG : CLOSE_ICON_SVG;
+      toggleBtn.innerHTML = isHomeHidden ? '' : CLOSE_ICON_SVG;
       toggleBtn.addEventListener('click', async () => {
         bookmarkRows[sourceIndex].hidden = bookmarkRows[sourceIndex].hidden !== true;
         renderBookmarkList();

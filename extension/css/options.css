@@ -556,6 +556,15 @@ body {
   height: 24px;
 }
 
+.bookmark-row__restore::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  -webkit-mask: url("../icons/restore.svg") center / contain no-repeat;
+  mask: url("../icons/restore.svg") center / contain no-repeat;
+}
+
 .bookmark-row__fixed {
   display: grid;
   place-items: center;
