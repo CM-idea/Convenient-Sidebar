@@ -306,8 +306,8 @@ body {
   width: 24px;
   height: 24px;
   background-color: currentColor;
-  -webkit-mask: url("../icons/layout.svg") center / contain no-repeat;
-  mask: url("../icons/layout.svg") center / contain no-repeat;
+  -webkit-mask: url("../icons/fold.svg") center / contain no-repeat;
+  mask: url("../icons/fold.svg") center / contain no-repeat;
 }
 
 .shortcut-item--float:hover .shortcut-item__icon--float {
