@@ -45,6 +45,7 @@ const dropdownMenu = document.getElementById('toolbar-dropdown');
 const toolbar = document.querySelector('.toolbar');
 const dropdownWrap = document.querySelector('.toolbar-dropdown-wrap');
 const slotButtons = [...document.querySelectorAll('.toolbar-btn[data-slot]')];
+const adjustModeSlot = document.getElementById('adjust-mode-slot');
 
 let activeSlotIndex = null;
 let currentIconUrl = '';
@@ -685,7 +686,7 @@ function createGridDeleteButton() {
     deleteMode = !deleteMode;
     if (deleteMode) closeDropdown();
     renderShortcutsGrid(renderedShortcuts);
-    shortcutsGrid.querySelector('.shortcut-item--manage')?.focus();
+    adjustModeSlot?.querySelector('.shortcut-item--manage')?.focus();
   });
   return btn;
 }
@@ -761,7 +762,7 @@ function renderShortcutsGrid(shortcuts) {
     shortcutsGrid.appendChild(card);
   });
 
-  shortcutsGrid.appendChild(createGridDeleteButton());
+  adjustModeSlot?.replaceChildren(createGridDeleteButton());
   if (!deleteMode) shortcutsGrid.appendChild(createGridAddButton());
 }
 

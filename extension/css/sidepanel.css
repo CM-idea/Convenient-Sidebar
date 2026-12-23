@@ -264,6 +264,36 @@ body {
   align-items: flex-start;
 }
 
+.home-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-shrink: 0;
+  padding: 0 19px 12px;
+}
+
+.home-actions__adjust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-actions__float {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #1466b8;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.home-actions__float:hover { background: #dbeafe; }
+.home-actions__float:disabled { opacity: .55; cursor: wait; }
+body.floating-view #float-mode-button { display: none; }
+
 .search-area {
   flex-shrink: 0;
   padding: 0 19px 19px;
@@ -828,28 +858,3 @@ body {
   color: #3858e9;
   border: 1px solid #3858e9;
 }
-
-/* The native side panel keeps Edge's title bar; the floating wrapper owns its own bar. */
-.display-mode-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 36px;
-  min-height: 36px;
-  flex-shrink: 0;
-  padding: 0 12px;
-  border-bottom: 1px solid #e5e7eb;
-  color: #4b5563;
-  font-size: 12px;
-}
-.display-mode-bar button {
-  border: 0;
-  border-radius: 5px;
-  padding: 5px 8px;
-  color: #1466b8;
-  background: #eff6ff;
-  cursor: pointer;
-}
-.display-mode-bar button:hover { background: #dbeafe; }
-.display-mode-bar button:disabled { opacity: .55; cursor: wait; }
-body.floating-view .display-mode-bar { display: none; }
