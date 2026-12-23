@@ -1,5 +1,7 @@
 const DISPLAY_MODE_KEY = 'panelDisplayMode';
 const FLOATING_WINDOWS_KEY = 'floatingWindows';
+const FLOATING_UNSUPPORTED_MESSAGE =
+  '当前页面受浏览器安全策略保护，竖向悬浮模式不可用。请切换至普通网页后重试。';
 
 async function getFloatingWindows() {
   return (await chrome.storage.session.get(FLOATING_WINDOWS_KEY))[FLOATING_WINDOWS_KEY] || {};
@@ -25,7 +27,7 @@ function canFloatOn(tab) {
 }
 
 async function tellFloatingTab(tab, type, payload = {}) {
-  if (!canFloatOn(tab)) throw new Error('当前页面不支持竖向悬浮（浏览器内置设置页等受保护页面无法注入）');
+  if (!canFloatOn(tab)) throw new Error(FLOATING_UNSUPPORTED_MESSAGE);
   const message = { type, ...payload };
   try {
     return await chrome.tabs.sendMessage(tab.id, message);
@@ -40,7 +42,7 @@ async function tellFloatingTab(tab, type, payload = {}) {
       await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['js/floating-content.js'] });
       return await chrome.tabs.sendMessage(tab.id, message);
     } catch (injectError) {
-      throw new Error('当前页面不允许注入竖向悬浮图标栏（浏览器内置页面受保护）');
+      throw new Error(FLOATING_UNSUPPORTED_MESSAGE);
     }
   }
 }
@@ -103,7 +105,7 @@ function initFloatingPanelBehavior() {
 chrome.action.onClicked.addListener(async (tab) => {
   if (await getDisplayMode() !== 'floating') return;
   try {
-    if (!canFloatOn(tab)) throw new Error('当前页面不支持竖向悬浮（浏览器内置设置页等受保护页面无法注入）');
+    if (!canFloatOn(tab)) throw new Error(FLOATING_UNSUPPORTED_MESSAGE);
     const windows = await getFloatingWindows();
     if (windows[tab.windowId] !== false) {
       await updateFloatingWindow(tab.windowId, false);

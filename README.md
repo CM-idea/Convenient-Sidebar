@@ -37,15 +37,15 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 
 ### Display Mode
 - Choose **默认** (the native Edge side panel) or **竖向悬浮** (vertical floating rail) under Settings → Basic → Display mode
-- The centered **收起** card at the bottom of the side panel toggles the same mode; in floating mode, a persistent icon rail appears on the right side of regular web pages
+- The centered **收起** card at the bottom of the side panel toggles the same mode; in floating mode, a persistent icon rail appears on the right side of supported pages
 - If the side panel is currently showing a web page, clicking **收起** carries that page into the floating panel's embedded view
 - Pages reserve 48 px for the rail, and fixed buttons near the right edge try to move out of its way
 - Click an icon to open a full-height panel to the left of the rail; the title shows the current shortcut name, and the title bar contains only refresh (using reset.svg) and close. The horizontal navigation toolbar is hidden in floating mode
 - The rail footer can switch back to the native sidebar, add shortcuts, or hide the rail, in that order; click the extension toolbar icon to show it again
 - Drag the left edge of the floating panel to resize it; its width is limited to the available page area
 - The “标签数量” setting under Basic controls how many shortcuts appear horizontally at the top (1–7, default 7; the more menu is not counted)
-- Supports all injectable regular pages (including `file://` pages when file access is allowed) and the extension's own settings page
-- Built-in browser pages such as `edge://settings` and `chrome://extensions` are protected by the browser and cannot host the floating rail
+- **Supported**: `http://` and `https://` pages, `file://` pages when file access is permitted, and the extension's own settings page
+- **Not supported**: Built-in browser pages such as `edge://settings` and `chrome://extensions`, plus other extensions' pages and web stores. Chromium security policy prevents extensions from injecting scripts or styles into these protected pages, so the floating interface cannot be rendered there
 
 ### Startup Page
 - Quick access home view
