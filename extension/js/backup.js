@@ -51,7 +51,8 @@ const SidebarBackup = {
       }
       if (SidebarHome.isHomeUrl(item.url)) {
         return { ...SidebarHome.createDefaultShortcut(),
-          order: Number.isFinite(item.order) ? item.order : index };
+          order: Number.isFinite(item.order) ? item.order : index,
+          ...(item.hidden === true ? { hidden: true } : {}) };
       }
 
       let url;

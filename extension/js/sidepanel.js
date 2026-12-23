@@ -165,8 +165,12 @@ function resolveShortcutIcon(item) {
   return '';
 }
 
+function getVisibleShortcuts(items) {
+  return getValidShortcuts(items).filter((item) => item.hidden !== true);
+}
+
 function getGridShortcuts(items) {
-  return getValidShortcuts(items).filter((item) => !SidebarHome.isHomeUrl(item.url));
+  return getVisibleShortcuts(items).filter((item) => !SidebarHome.isHomeUrl(item.url));
 }
 
 function migrateHomeShortcuts(shortcuts) {
@@ -606,7 +610,7 @@ function openDropdown() {
 function renderDropdownMenu(shortcuts) {
   dropdownMenu.innerHTML = '';
 
-  const overflowItems = getValidShortcuts(shortcuts).slice(visibleSlotCount);
+  const overflowItems = getVisibleShortcuts(shortcuts).slice(visibleSlotCount);
 
   if (overflowItems.length === 0) {
     closeDropdown();
@@ -771,7 +775,7 @@ async function removeShortcut(shortcut) {
 
 function renderUI(shortcuts) {
   syncToolbarCapacity();
-  const sorted = getValidShortcuts(shortcuts);
+  const sorted = getVisibleShortcuts(shortcuts);
   renderedShortcuts = sorted;
 
   slotButtons.forEach((btn) => {
@@ -804,7 +808,7 @@ async function migrateLegacyShortcutIcons(shortcuts) {
 }
 
 async function handleSlotClick(slotIndex) {
-  const sorted = getValidShortcuts(await loadShortcuts());
+  const sorted = getVisibleShortcuts(await loadShortcuts());
   const existing = sorted[slotIndex];
 
   if (existing) {

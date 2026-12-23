@@ -748,6 +748,7 @@ function createBookmarkRowFromItem(item) {
     requestMobile: Boolean(item.requestMobile),
     createdAt: item.createdAt || Date.now(),
     order: item.order ?? 0,
+    hidden: item.hidden === true,
   };
 }
 
@@ -825,6 +826,7 @@ function serializeBookmarkRows(rows) {
           requestMobile: Boolean(row.requestMobile),
           createdAt: row.createdAt || Date.now(),
           order: index,
+          ...(row.hidden === true ? { hidden: true } : {}),
         };
       } catch {
         return null;
@@ -877,13 +879,14 @@ function renderBookmarkList() {
     const sourceIndex = bookmarkRows.indexOf(row);
     const isLast = index === visibleRows.length - 1;
     const isHome = SidebarHome.isHomeUrl(row.url);
+    const isHomeHidden = isHome && row.hidden === true;
     const rowEl = document.createElement('div');
-    rowEl.className = `bookmark-row${isHome ? ' bookmark-row--home' : ''}`;
+    rowEl.className = `bookmark-row${isHome ? ' bookmark-row--home' : ''}${isHomeHidden ? ' bookmark-row--home-hidden' : ''}`;
     rowEl.dataset.index = String(index);
 
     const mainEl = document.createElement('div');
     mainEl.className = 'bookmark-row__main';
-    mainEl.draggable = true;
+    mainEl.draggable = !isHomeHidden;
 
     let canDragRow = false;
 
@@ -901,7 +904,7 @@ function renderBookmarkList() {
 
     const iconEl = document.createElement('div');
     iconEl.className = 'bookmark-row__icon';
-    iconEl.title = isHome ? '主页固定图标' : '点击修改图标';
+    iconEl.title = isHome ? '主页快捷方式图标' : '点击修改图标';
     renderBookmarkIconCell(iconEl, row);
     iconEl.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -970,6 +973,7 @@ function renderBookmarkList() {
     const dragBtn = document.createElement('button');
     dragBtn.className = 'bookmark-row__drag';
     dragBtn.type = 'button';
+    dragBtn.disabled = isHomeHidden;
     dragBtn.setAttribute('aria-label', '拖拽排序');
     dragBtn.innerHTML = DRAG_ICON_SVG;
 
@@ -986,11 +990,18 @@ function renderBookmarkList() {
     actionsEl.className = 'bookmark-row__actions';
 
     if (isHome) {
-      const fixed = document.createElement('span');
-      fixed.className = 'bookmark-row__fixed';
-      fixed.textContent = '固定';
-      fixed.title = '主页不能删除';
-      actionsEl.appendChild(fixed);
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = isHomeHidden ? 'bookmark-row__add bookmark-row__restore' : 'bookmark-row__remove';
+      toggleBtn.title = isHomeHidden ? '恢复主页快捷访问' : '删除主页快捷访问';
+      toggleBtn.setAttribute('aria-label', toggleBtn.title);
+      toggleBtn.innerHTML = isHomeHidden ? PLUS_ICON_SVG : CLOSE_ICON_SVG;
+      toggleBtn.addEventListener('click', async () => {
+        bookmarkRows[sourceIndex].hidden = bookmarkRows[sourceIndex].hidden !== true;
+        renderBookmarkList();
+        await persistQuickAccessRows(bookmarkRows);
+      });
+      actionsEl.appendChild(toggleBtn);
     } else {
       const removeBtn = document.createElement('button');
       removeBtn.className = 'bookmark-row__remove';

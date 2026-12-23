@@ -527,6 +527,15 @@ body {
   cursor: default;
 }
 
+.bookmark-row--home-hidden .bookmark-row__main {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.bookmark-row--home-hidden .bookmark-row__drag {
+  visibility: hidden;
+}
+
 .backup-section {
   max-width: 520px;
   padding: 12px 0;
