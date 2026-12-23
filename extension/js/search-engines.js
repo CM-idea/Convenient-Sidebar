@@ -20,6 +20,11 @@
     },
   ];
   const MAX_SEARCH_ENGINES = 32;
+  const SEARCH_ENGINE_ICON_URLS = {
+    google: 'icons/search-google.png',
+    bing: 'icons/search-bing.png',
+    baidu: 'icons/search-baidu.png',
+  };
 
   function cloneDefaults() {
     return DEFAULT_SEARCH_ENGINES.map((engine) => ({ ...engine }));
@@ -108,6 +113,10 @@
     return engine.urlTemplate.replace(/%s/g, encoded);
   }
 
+  function getEngineIconUrl(id) {
+    return SEARCH_ENGINE_ICON_URLS[id] || '';
+  }
+
   globalThis.SidebarSearchEngines = {
     MAX_SEARCH_ENGINES,
     cloneDefaults,
@@ -117,5 +126,6 @@
     getSearchEngines,
     getActiveSearchEngine,
     buildSearchUrl,
+    getEngineIconUrl,
   };
 })();

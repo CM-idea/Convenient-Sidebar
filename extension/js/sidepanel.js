@@ -54,13 +54,27 @@ function searchEngineBadgeTone(id) {
   return ['google', 'bing', 'baidu'].includes(id) ? id : 'custom';
 }
 
+function fillSearchEngineBadge(badge, engine) {
+  const iconUrl = SidebarSearchEngines.getEngineIconUrl(engine?.id);
+  badge.className = `search-engine-badge search-engine-badge--${searchEngineBadgeTone(engine?.id)}${iconUrl ? ' search-engine-badge--image' : ''}`;
+  badge.replaceChildren();
+  if (iconUrl) {
+    const image = document.createElement('img');
+    image.src = iconUrl;
+    image.alt = '';
+    image.draggable = false;
+    badge.appendChild(image);
+  } else {
+    badge.textContent = engine?.icon || '?';
+  }
+}
+
 function renderSearchEngine(settings) {
   const engines = SidebarSearchEngines.getSearchEngines(settings);
   const active = SidebarSearchEngines.getActiveSearchEngine(settings) || engines[0];
   const activeId = active?.id || '';
 
-  searchEngineBadge.className = `search-engine-badge search-engine-badge--${searchEngineBadgeTone(activeId)}`;
-  searchEngineBadge.textContent = active?.icon || '?';
+  fillSearchEngineBadge(searchEngineBadge, active);
   searchEngineButton.title = `当前：${active?.name || '搜索引擎'}，点击切换`;
   searchEngineButton.setAttribute('aria-label', searchEngineButton.title);
 
@@ -73,9 +87,8 @@ function renderSearchEngine(settings) {
     item.setAttribute('aria-checked', String(engine.id === activeId));
 
     const badge = document.createElement('span');
-    badge.className = `search-engine-badge search-engine-badge--${searchEngineBadgeTone(engine.id)}`;
     badge.setAttribute('aria-hidden', 'true');
-    badge.textContent = engine.icon;
+    fillSearchEngineBadge(badge, engine);
     item.append(badge, document.createTextNode(engine.name));
     searchEngineMenu.appendChild(item);
   });

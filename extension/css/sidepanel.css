@@ -349,6 +349,18 @@ body.floating-view #float-mode-button { display: none; }
 .search-engine-badge--baidu { color: #315efb; }
 .search-engine-badge--custom { color: #667085; }
 
+.search-engine-badge--image {
+  overflow: hidden;
+  background: transparent;
+}
+
+.search-engine-badge--image img {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
 .search-engine-menu {
   position: absolute;
   z-index: 30;

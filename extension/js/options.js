@@ -576,19 +576,29 @@ function renderSearchEngineList() {
 
     const iconEl = document.createElement('div');
     iconEl.className = 'bookmark-row__icon search-engine-row__icon';
-    iconEl.title = '点击修改图标';
-    const badge = document.createElement('span');
-    badge.className = getSearchEngineBadgeClass(engine.id);
-    badge.textContent = engine.icon || '⌕';
-    badge.setAttribute('aria-hidden', 'true');
-    iconEl.appendChild(badge);
-    iconEl.addEventListener('click', async (event) => {
-      event.stopPropagation();
-      const next = window.prompt('请输入图标文字（支持文字或 emoji）', engine.icon || '');
-      if (next === null) return;
-      engine.icon = SidebarSearchEngines.normalizeIcon(next) || Array.from(engine.name.trim())[0] || '⌕';
-      if (await persistSearchEngineRows()) renderSearchEngineList();
-    });
+    const builtinIconUrl = SidebarSearchEngines.getEngineIconUrl(engine.id);
+    if (builtinIconUrl) {
+      iconEl.classList.add('search-engine-row__icon--builtin');
+      const image = document.createElement('img');
+      image.src = builtinIconUrl;
+      image.alt = '';
+      image.draggable = false;
+      iconEl.appendChild(image);
+    } else {
+      iconEl.title = '点击修改图标';
+      const badge = document.createElement('span');
+      badge.className = getSearchEngineBadgeClass(engine.id);
+      badge.textContent = engine.icon || '⌕';
+      badge.setAttribute('aria-hidden', 'true');
+      iconEl.appendChild(badge);
+      iconEl.addEventListener('click', async (event) => {
+        event.stopPropagation();
+        const next = window.prompt('请输入图标文字（支持文字或 emoji）', engine.icon || '');
+        if (next === null) return;
+        engine.icon = SidebarSearchEngines.normalizeIcon(next) || Array.from(engine.name.trim())[0] || '⌕';
+        if (await persistSearchEngineRows()) renderSearchEngineList();
+      });
+    }
 
     const titleInput = document.createElement('input');
     titleInput.className = 'bookmark-row__title';
