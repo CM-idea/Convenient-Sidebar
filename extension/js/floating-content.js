@@ -210,7 +210,7 @@ if (!globalThis.__convenientSidebarFloating) {
       button:focus-visible,.handle:focus-visible{outline:2px solid #1673d2;outline-offset:-2px}
       .rail-button{display:flex;flex:none;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;font-size:22px;line-height:1}
       .rail-button:hover,.rail-button.active{background:#e8f1ff;color:#1164b0}
-      .rail-button.active{box-shadow:inset 2px 0 #1673d2}
+      .rail-button.active{box-shadow:inset 0 0 0 2px #1673d2}
       .rail-button img{width:24px;height:24px;object-fit:contain;border-radius:5px}
       .panel{position:absolute;top:0;bottom:0;right:${RAIL}px;display:flex;flex-direction:column;width:var(--panel-width);overflow:visible;background:#fff;color:#202124;font:14px system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid #d5d9e0;border-radius:12px 0 0 12px;box-shadow:-9px 4px 26px #0003}
       .panel[hidden]{display:none}
@@ -220,8 +220,8 @@ if (!globalThis.__convenientSidebarFloating) {
       .icon{display:inline-block;flex:none;width:18px;height:18px;background-color:currentColor;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:contain;mask-size:contain}
       .icon--dock{-webkit-mask-image:url("${chrome.runtime.getURL('icons/fold.svg')}");mask-image:url("${chrome.runtime.getURL('icons/fold.svg')}")}
       .icon--refresh{-webkit-mask-image:url("${chrome.runtime.getURL('icons/restore.svg')}");mask-image:url("${chrome.runtime.getURL('icons/restore.svg')}")}
-      .refresh{width:30px;height:30px;border-radius:6px;font-size:23px;line-height:1}
-      .close{width:30px;height:30px;border-radius:6px;font-size:24px;line-height:1}
+      .refresh{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:6px;font-size:23px;line-height:1}
+      .close{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:6px;font-size:24px;line-height:1}
       .header button:hover{background:#eef3f8}
       .handle{position:absolute;z-index:2;left:-6px;top:0;bottom:0;width:11px;cursor:ew-resize;touch-action:none}
       iframe{display:block;flex:1;min-height:0;width:100%;border:0;border-radius:0 0 0 12px;background:#fff}
