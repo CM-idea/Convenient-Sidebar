@@ -37,7 +37,7 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 
 ### Display Mode
 - Choose **默认** (the native Edge side panel) or **竖向悬浮** (vertical floating rail) under Settings → Basic → Display mode
-- The centered **悬浮显示** card at the bottom of the side panel toggles the same mode; in floating mode, a persistent icon rail appears on the right side of regular web pages
+- The centered **收起** card at the bottom of the side panel toggles the same mode; in floating mode, a persistent icon rail appears on the right side of regular web pages
 - Pages reserve 48 px for the rail, and fixed buttons near the right edge try to move out of its way
 - Click an icon to open an overlay panel to the left of the rail; use ↻ in the title bar to refresh, × to close only the panel, and the rail stays visible
 - The rail footer can switch back to the native sidebar, add shortcuts, or hide the rail, in that order; click the extension toolbar icon to show it again

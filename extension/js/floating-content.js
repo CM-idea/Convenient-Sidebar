@@ -227,7 +227,7 @@ if (!globalThis.__convenientSidebarFloating) {
     const title = document.createElement('span');
     title.className = 'title';
     title.textContent = '便捷边栏';
-    const dock = iconButton('icon--dock', '切换到 Edge 原生侧边栏', () => {
+    const dock = iconButton('icon--dock', '展开', () => {
       chrome.runtime.sendMessage({ type: 'FLOATING_DOCK' }, (reply) => {
         if (chrome.runtime.lastError || !reply?.ok) console.warn('[便捷边栏] 停靠失败', chrome.runtime.lastError || reply?.error);
       });
@@ -264,7 +264,7 @@ if (!globalThis.__convenientSidebarFloating) {
     const footer = document.createElement('div');
     footer.className = 'rail-footer';
     footer.append(
-      iconButton('icon--dock', '切换到 Edge 原生侧边栏', () => dock.click()),
+      iconButton('icon--dock', '展开', () => dock.click()),
       button('+', '添加快捷访问', () => showPanel('__add__')),
       button('×', '隐藏图标栏（点击扩展图标重新打开）', () => {
         chrome.runtime.sendMessage({ type: 'FLOATING_DISMISS' });
