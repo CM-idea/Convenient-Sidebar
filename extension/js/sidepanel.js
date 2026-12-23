@@ -689,18 +689,41 @@ function createGridDeleteButton() {
 
   const icon = document.createElement('div');
   icon.className = 'shortcut-item__icon shortcut-item__icon--manage';
-  icon.innerHTML = deleteMode
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M5 12L10 17L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-    : '';
+  icon.innerHTML = '';
   btn.appendChild(icon);
 
   const title = document.createElement('span');
   title.className = 'shortcut-item__title';
-  title.textContent = deleteMode ? '退出' : '调整';
+  title.textContent = '调整';
   btn.appendChild(title);
   btn.addEventListener('click', () => {
     deleteMode = !deleteMode;
     if (deleteMode) closeDropdown();
+    renderShortcutsGrid(renderedShortcuts);
+    adjustModeSlot?.querySelector('.shortcut-item--manage')?.focus();
+  });
+  return btn;
+}
+
+function createGridConfirmButton() {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'shortcut-item shortcut-item--confirm';
+  btn.title = '确认调整并退出';
+  btn.setAttribute('aria-label', btn.title);
+
+  const icon = document.createElement('div');
+  icon.className = 'shortcut-item__icon shortcut-item__icon--confirm';
+  icon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M5 12L10 17L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  btn.appendChild(icon);
+
+  const title = document.createElement('span');
+  title.className = 'shortcut-item__title';
+  title.textContent = '确认';
+  btn.appendChild(title);
+
+  btn.addEventListener('click', () => {
+    deleteMode = false;
     renderShortcutsGrid(renderedShortcuts);
     adjustModeSlot?.querySelector('.shortcut-item--manage')?.focus();
   });
@@ -779,13 +802,11 @@ function renderShortcutsGrid(shortcuts) {
   });
 
   adjustModeSlot?.replaceChildren(createGridDeleteButton());
-  if (deleteMode) {
-    addModeSlot?.replaceChildren();
-    if (addModeSlot) addModeSlot.hidden = true;
-  } else {
-    addModeSlot?.replaceChildren(createGridAddButton());
-    if (addModeSlot) addModeSlot.hidden = false;
+  if (addModeSlot) {
+    addModeSlot.replaceChildren(createGridAddButton());
+    addModeSlot.hidden = false;
   }
+  if (deleteMode) shortcutsGrid.appendChild(createGridConfirmButton());
 }
 
 async function removeShortcut(shortcut) {

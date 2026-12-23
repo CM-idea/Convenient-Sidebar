@@ -697,13 +697,45 @@ body.floating-view #float-mode-button { display: none; }
   color: #697584;
 }
 
-.shortcut-item--manage:not(.shortcut-item--manage-active) .shortcut-item__icon--manage::before {
+.shortcut-item--manage .shortcut-item__icon--manage::before {
   content: '';
   width: 24px;
   height: 24px;
   background-color: currentColor;
   -webkit-mask: url("../icons/manage-filter.svg") center / contain no-repeat;
   mask: url("../icons/manage-filter.svg") center / contain no-repeat;
+}
+
+.shortcut-item--confirm {
+  cursor: pointer;
+}
+
+.shortcut-item--confirm:active {
+  transform: scale(0.94);
+}
+
+.shortcut-item--confirm:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.shortcut-item__icon--confirm {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #2563eb;
+}
+
+.shortcut-item__icon--confirm svg {
+  width: 24px;
+  height: 24px;
+}
+
+.shortcut-item--confirm:hover .shortcut-item__icon--confirm {
+  background: #eaf2ff;
+  color: #1d4ed8;
 }
 
 .shortcut-item--manage .shortcut-item__icon--manage svg {
