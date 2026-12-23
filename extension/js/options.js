@@ -571,20 +571,10 @@ function renderSearchEngineList() {
       );
     });
 
-    const indexEl = document.createElement('button');
-    indexEl.type = 'button';
+    const indexEl = document.createElement('span');
     indexEl.className = 'bookmark-row__index search-engine-row__index';
     indexEl.textContent = String(index + 1);
-    indexEl.title = engine.id === activeSearchEngineId ? '当前搜索引擎' : '设为当前搜索引擎';
-    indexEl.setAttribute('aria-label', indexEl.title);
-    indexEl.setAttribute('aria-pressed', String(engine.id === activeSearchEngineId));
-    indexEl.addEventListener('click', async (event) => {
-      event.stopPropagation();
-      if (engine.id === activeSearchEngineId) return;
-      activeSearchEngineId = engine.id;
-      await persistSearchEngineRows();
-      renderSearchEngineList();
-    });
+    indexEl.title = engine.id === activeSearchEngineId ? '当前搜索引擎' : '';
 
     const iconEl = document.createElement('div');
     iconEl.className = 'bookmark-row__icon search-engine-row__icon';

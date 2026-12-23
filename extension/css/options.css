@@ -588,17 +588,6 @@ body {
   margin-top: 20px;
 }
 
-.search-engine-row__index {
-  border: 0;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.search-engine-row__index:hover {
-  background: #eaf2ff;
-  color: #1d4ed8;
-}
-
 .search-engine-row--active .search-engine-row__index {
   background: #3858e9;
   color: #ffffff;
