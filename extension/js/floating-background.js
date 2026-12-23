@@ -89,7 +89,7 @@ async function switchFromSidePanel(sendResponse, message = {}) {
     }
     sendResponse({ ok: true });
   } catch (error) {
-    sendResponse({ ok: false, error: String(error) });
+    sendResponse({ ok: false, error: error?.message || String(error) });
   }
 }
 
