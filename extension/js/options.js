@@ -875,11 +875,13 @@ function renderBookmarkList() {
     return;
   }
 
+  let activeRowNumber = 0;
   visibleRows.forEach((row, index) => {
     const sourceIndex = bookmarkRows.indexOf(row);
     const isLast = index === visibleRows.length - 1;
     const isHome = SidebarHome.isHomeUrl(row.url);
     const isHomeHidden = isHome && row.hidden === true;
+    if (row.hidden !== true) activeRowNumber += 1;
     const rowEl = document.createElement('div');
     rowEl.className = `bookmark-row${isHome ? ' bookmark-row--home' : ''}${isHomeHidden ? ' bookmark-row--home-hidden' : ''}`;
     rowEl.dataset.index = String(index);
@@ -900,7 +902,7 @@ function renderBookmarkList() {
 
     const indexEl = document.createElement('span');
     indexEl.className = 'bookmark-row__index';
-    indexEl.textContent = String(index + 1);
+    indexEl.textContent = row.hidden === true ? '' : String(activeRowNumber);
 
     const iconEl = document.createElement('div');
     iconEl.className = 'bookmark-row__icon';
