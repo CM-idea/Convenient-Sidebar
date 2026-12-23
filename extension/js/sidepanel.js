@@ -94,7 +94,10 @@ function renderSearchEngine(settings) {
     const badge = document.createElement('span');
     badge.setAttribute('aria-hidden', 'true');
     fillSearchEngineBadge(badge, engine);
-    item.append(badge, document.createTextNode(engine.name));
+    const label = document.createElement('span');
+    label.className = 'search-engine-menu__label';
+    label.textContent = engine.name;
+    item.append(badge, label);
     searchEngineMenu.appendChild(item);
   });
 }
