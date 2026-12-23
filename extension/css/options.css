@@ -113,6 +113,12 @@ body {
   overflow: visible;
 }
 
+.options-nav__icon--backup {
+  background-color: currentColor;
+  -webkit-mask: url("../icons/data-backup.svg") center / contain no-repeat;
+  mask: url("../icons/data-backup.svg") center / contain no-repeat;
+}
+
 .options-main {
   flex: 1;
   padding: 13px 29px;
