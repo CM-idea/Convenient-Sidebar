@@ -618,6 +618,11 @@ body {
 .search-engine-row .bookmark-row__url:read-only {
   color: #777777;
   cursor: default;
+  caret-color: transparent;
+}
+
+.search-engine-row .bookmark-row__url:read-only:focus {
+  box-shadow: none;
 }
 
 .search-engine-row .bookmark-row__remove:disabled,

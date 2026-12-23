@@ -631,9 +631,13 @@ function renderSearchEngineList() {
     urlInput.value = engine.urlTemplate;
     urlInput.disabled = isHidden;
     urlInput.readOnly = isDefaultEngine;
+    urlInput.tabIndex = isDefaultEngine ? -1 : 0;
     urlInput.title = isDefaultEngine ? '默认搜索引擎的网址不可修改' : '';
     urlInput.setAttribute('aria-label', `搜索引擎 ${index + 1} 网址`);
-    urlInput.addEventListener('mousedown', () => { canDragRow = false; });
+    urlInput.addEventListener('mousedown', (event) => {
+      canDragRow = false;
+      if (isDefaultEngine) event.preventDefault();
+    });
     urlInput.addEventListener('input', () => {
       engine.urlTemplate = urlInput.value;
       const valid = isSearchEngineRowValid(engine);
