@@ -606,6 +606,11 @@ body {
   visibility: hidden;
 }
 
+.search-engine-row .bookmark-row__url:read-only {
+  color: #777777;
+  cursor: default;
+}
+
 .search-engine-row .bookmark-row__remove:disabled,
 .search-engine-row .bookmark-row__add:disabled {
   opacity: 0.4;

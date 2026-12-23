@@ -557,6 +557,7 @@ function renderSearchEngineList() {
   let activeRowNumber = 0;
   searchEngineRows.forEach((engine, index) => {
     const isHidden = engine.hidden === true;
+    const isDefaultEngine = ['google', 'bing', 'baidu'].includes(engine.id);
     if (!isHidden) activeRowNumber += 1;
     const rowEl = document.createElement('div');
     rowEl.className = 'bookmark-row search-engine-row';
@@ -629,6 +630,8 @@ function renderSearchEngineList() {
     urlInput.placeholder = '请输入搜索网址，%s 代表搜索词';
     urlInput.value = engine.urlTemplate;
     urlInput.disabled = isHidden;
+    urlInput.readOnly = isDefaultEngine;
+    urlInput.title = isDefaultEngine ? '默认搜索引擎的网址不可修改' : '';
     urlInput.setAttribute('aria-label', `搜索引擎 ${index + 1} 网址`);
     urlInput.addEventListener('mousedown', () => { canDragRow = false; });
     urlInput.addEventListener('input', () => {
@@ -659,7 +662,6 @@ function renderSearchEngineList() {
 
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
-    const isDefaultEngine = ['google', 'bing', 'baidu'].includes(engine.id);
     if (isDefaultEngine) {
       removeBtn.className = isHidden ? 'bookmark-row__add bookmark-row__restore' : 'bookmark-row__remove';
       removeBtn.title = isHidden ? '恢复搜索引擎' : '移除搜索引擎';
