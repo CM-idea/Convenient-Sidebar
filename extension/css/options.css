@@ -250,14 +250,7 @@ body {
 .options-icon-option__box--color {
   background: #f6f7f7;
   color: #555555;
-  gap: 6px;
-  padding-right: 6px;
-}
-
-.options-icon-option__color-label {
-  flex-shrink: 0;
-  pointer-events: auto;
-  cursor: pointer;
+  padding: 0 6px;
 }
 
 .options-icon-option__color-input {
@@ -267,7 +260,7 @@ body {
   padding: 0 5px;
   border: 1px solid transparent;
   border-radius: 4px;
-  background: #ffffff;
+  background: transparent;
   font-size: 12px;
   color: #555555;
   outline: none;
