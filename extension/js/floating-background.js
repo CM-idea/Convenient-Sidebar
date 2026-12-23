@@ -1,6 +1,7 @@
 const DISPLAY_MODE_KEY = 'panelDisplayMode';
 const FLOATING_WINDOWS_KEY = 'floatingWindows';
 const DOCK_INTENT_PREFIX = 'sidebarDockIntent:';
+const SITE_STORAGE_PREFIX = 'sidebarSiteStorage:';
 const FLOATING_UNSUPPORTED_MESSAGE =
   '当前页面受浏览器安全策略保护，竖向悬浮模式不可用。请切换至普通网页后重试。';
 
@@ -11,6 +12,67 @@ function getPagePayload(message = {}) {
   if (typeof message.pageTitle === 'string' && message.pageTitle) payload.pageTitle = message.pageTitle;
   if (message.pageMobile === true) payload.pageMobile = true;
   return payload;
+}
+
+function isPlaceholderStorageValue(value) {
+  if (typeof value !== 'string') return true;
+  const trimmed = value.trim();
+  if (!trimmed || ['null', 'undefined', '{}', '[]'].includes(trimmed)) return true;
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (parsed === null) return true;
+    if (parsed && typeof parsed === 'object' && 'value' in parsed &&
+        (parsed.value === null || parsed.value === undefined || parsed.value === '')) return true;
+  } catch {}
+  return /"value"\s*:\s*null/.test(trimmed);
+}
+
+function mergeSiteStorageSnapshots(saved, live) {
+  const merged = { ...(saved && typeof saved === 'object' ? saved : {}) };
+  if (live && typeof live === 'object' && !Array.isArray(live)) {
+    for (const [key, value] of Object.entries(live)) {
+      if (typeof value !== 'string') continue;
+      if (!(key in merged) || !isPlaceholderStorageValue(value) || isPlaceholderStorageValue(merged[key])) {
+        merged[key] = value;
+      }
+    }
+  }
+  return merged;
+}
+
+async function getSiteStorageSnapshot(url, tab) {
+  let origin;
+  try {
+    const parsed = new URL(url);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return {};
+    origin = parsed.origin;
+  } catch {
+    return {};
+  }
+  const key = `${SITE_STORAGE_PREFIX}${origin}`;
+  const stored = (await chrome.storage.session.get(key))[key];
+  let live = null;
+  try {
+    let sourceTab = tab;
+    if (!sourceTab?.id || !sourceTab.url || new URL(sourceTab.url).origin !== origin) {
+      const tabs = await chrome.tabs.query({});
+      const activeTab = tabs.find((entry) => entry.active);
+      if (activeTab?.id && activeTab.url && new URL(activeTab.url).origin === origin) {
+        sourceTab = activeTab;
+      } else {
+        sourceTab = tabs.find((entry) => {
+          try { return entry.url && new URL(entry.url).origin === origin; } catch { return false; }
+        });
+      }
+    }
+    if (sourceTab?.id && sourceTab.url && new URL(sourceTab.url).origin === origin) {
+      const response = await chrome.tabs.sendMessage(sourceTab.id, { type: 'READ_TOP_LEVEL_STORAGE', origin });
+      if (response?.entries && typeof response.entries === 'object' && !Array.isArray(response.entries)) {
+        live = response.entries;
+      }
+    }
+  } catch {}
+  return mergeSiteStorageSnapshots(stored?.entries, live);
 }
 
 async function getFloatingWindows() {
@@ -55,6 +117,14 @@ async function tellFloatingTab(tab, type, payload = {}) {
       throw new Error(FLOATING_UNSUPPORTED_MESSAGE);
     }
   }
+}
+
+function refreshFloatingContentInOpenTabs() {
+  chrome.tabs.query({}).then((tabs) => Promise.allSettled(
+    tabs.filter((tab) => canFloatOn(tab) && !isOwnExtensionPage(tab)).map((tab) =>
+      chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['js/floating-content.js'] })
+    )
+  )).catch((error) => console.warn('[便捷边栏] 刷新已有标签页的悬浮脚本失败:', error));
 }
 
 async function updateFloatingWindow(windowId, isOpen) {
@@ -176,6 +246,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     SidebarCookieBridge.toFloating(String(message.url || ''), sender.tab, message.onlyMissing !== false)
       .then((copied) => sendResponse({ ok: true, copied }))
       .catch((error) => sendResponse({ ok: false, copied: 0, error: error?.message || String(error) }));
+    return true;
+  }
+  if (message?.type === 'GET_SITE_STORAGE_SNAPSHOT') {
+    getSiteStorageSnapshot(message.url, sender.tab)
+      .then((entries) => sendResponse({ ok: true, entries }))
+      .catch((error) => sendResponse({ ok: false, entries: {}, error: error?.message || String(error) }));
+    return true;
+  }
+  if (message?.type === 'SAVE_SITE_STORAGE' &&
+      typeof message.origin === 'string' && /^https?:\/\//i.test(message.origin) &&
+      message.entries && typeof message.entries === 'object' && !Array.isArray(message.entries)) {
+    chrome.storage.session.set({
+      [`${SITE_STORAGE_PREFIX}${message.origin}`]: { entries: message.entries, updatedAt: Date.now() },
+    }).then(() => sendResponse({ ok: true })).catch((error) => sendResponse({ ok: false, error: String(error) }));
     return true;
   }
   if (message?.type === 'FLOATING_DISMISS' && sender.tab) {

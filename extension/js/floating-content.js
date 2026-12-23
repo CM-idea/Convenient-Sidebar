@@ -16,6 +16,18 @@ if (!globalThis.__convenientSidebarFloating) {
   const maxWidth = () => Math.max(160, innerWidth - RAIL - 12);
   const clamp = (value) => Math.min(Math.max(value, Math.min(280, maxWidth())), maxWidth());
   const isHome = (item) => item?.url === HOME_URL || item?.url === 'home';
+  const readLocalStorageEntries = () => {
+    const entries = {};
+    try {
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (typeof key !== 'string') continue;
+        const value = localStorage.getItem(key);
+        if (typeof value === 'string') entries[key] = value;
+      }
+    } catch {}
+    return entries;
+  };
 
   function resizeHost() {
     if (!host) return;
@@ -57,6 +69,7 @@ if (!globalThis.__convenientSidebarFloating) {
     scanTimer = 0;
     for (const [el, old] of shiftedFixed) {
       if (el.style.getPropertyValue('right') === old.applied) restoreInline(el, 'right', old);
+      if (el.dataset.sidebarOriginalRight) delete el.dataset.sidebarOriginalRight;
     }
     shiftedFixed.clear();
     if (!originalPageStyle) return;
@@ -84,11 +97,13 @@ if (!globalThis.__convenientSidebarFloating) {
               if (!shiftedFixed.has(el) && style.position === 'fixed' && style.right !== 'auto' &&
                   box.right > innerWidth - RAIL + 1 && box.right <= innerWidth + 2) {
                 const applied = `calc(${style.right} + ${RAIL}px)`;
-                shiftedFixed.set(el, {
+                const original = {
                   value: el.style.getPropertyValue('right'),
                   priority: el.style.getPropertyPriority('right'),
                   applied,
-                });
+                };
+                shiftedFixed.set(el, original);
+                el.dataset.sidebarOriginalRight = JSON.stringify(original);
                 el.style.setProperty('right', applied, 'important');
               }
             }
@@ -116,6 +131,8 @@ if (!globalThis.__convenientSidebarFloating) {
       appliedWidth,
       appliedMargin,
     };
+    host.dataset.pageOriginalWidth = JSON.stringify(originalPageStyle.width);
+    host.dataset.pageOriginalMargin = JSON.stringify(originalPageStyle.margin);
     root.style.setProperty('width', appliedWidth, 'important');
     root.style.setProperty('margin-right', appliedMargin, 'important');
     pageObserver = new MutationObserver(scheduleFixedScan);
@@ -248,11 +265,43 @@ if (!globalThis.__convenientSidebarFloating) {
     if (selectedId && selectedId !== FLOATING_PAGE_ID) updatePanelTitle(selectedId);
   }
 
+  function cleanupStaleHosts() {
+    const staleHosts = [...document.querySelectorAll('#convenient-sidebar-floating-host')]
+      .filter((el) => el !== host);
+    if (!staleHosts.length) return;
+    const root = document.documentElement;
+    for (const stale of staleHosts) {
+      let savedWidth = null;
+      let savedMargin = null;
+      try { savedWidth = JSON.parse(stale.dataset.pageOriginalWidth || 'null'); } catch {}
+      try { savedMargin = JSON.parse(stale.dataset.pageOriginalMargin || 'null'); } catch {}
+      if (savedWidth) restoreInline(root, 'width', savedWidth);
+      else if (root.style.getPropertyValue('width').replace(/\s+/g, '') === `calc(100%-${RAIL}px)`) {
+        root.style.removeProperty('width');
+      }
+      if (savedMargin) restoreInline(root, 'margin-right', savedMargin);
+      else if (root.style.getPropertyValue('margin-right') === `${RAIL}px`) {
+        root.style.removeProperty('margin-right');
+      }
+      stale.remove();
+    }
+    for (const el of document.querySelectorAll('[data-sidebar-original-right]')) {
+      try {
+        const original = JSON.parse(el.dataset.sidebarOriginalRight || 'null');
+        if (original && el.style.getPropertyValue('right') === original.applied) {
+          restoreInline(el, 'right', original);
+        }
+      } catch {}
+      delete el.dataset.sidebarOriginalRight;
+    }
+  }
+
   async function showRail() {
     if (host?.isConnected) return;
     const saved = await chrome.storage.local.get('floatingWidth');
     width = clamp(Number(saved.floatingWidth) || 420);
     if (host?.isConnected) return;
+    cleanupStaleHosts();
     host = document.createElement('div');
     host.id = 'convenient-sidebar-floating-host';
     host.style.cssText = 'all:initial!important;position:fixed!important;top:0!important;right:0!important;bottom:0!important;width:48px!important;z-index:2147483647!important;display:block!important;pointer-events:auto!important';
@@ -300,7 +349,10 @@ if (!globalThis.__convenientSidebarFloating) {
       });
     };
     const reload = iconButton('icon--refresh', '刷新悬浮窗口', () => {
-      if (frame?.src) frame.src = frame.src;
+      frame?.contentWindow?.postMessage(
+        { type: 'SIDEBAR_FLOATING_REFRESH' },
+        new URL(chrome.runtime.getURL('')).origin
+      );
     }, 'refresh');
     header.append(title, reload, button('×', '关闭悬浮窗口', hidePanel, 'close'));
     const handle = document.createElement('div');
@@ -347,6 +399,16 @@ if (!globalThis.__convenientSidebarFloating) {
   }
 
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
+    if (message?.type === 'READ_TOP_LEVEL_STORAGE') {
+      let entries = null;
+      try {
+        if (window.top === window.self && (!message.origin || message.origin === location.origin)) {
+          entries = readLocalStorageEntries();
+        }
+      } catch {}
+      respond({ entries });
+      return;
+    }
     if (message?.type === 'FLOATING_OPEN') {
       showRail().then(() => {
         if (message.shortcutId &&
@@ -383,6 +445,7 @@ if (!globalThis.__convenientSidebarFloating) {
   chrome.runtime.sendMessage({ type: 'FLOATING_STATE' }, (state) => {
     if (!chrome.runtime.lastError && state?.open) showRail().catch(() => {});
   });
+  cleanupStaleHosts();
   addEventListener('resize', () => {
     if (host?.isConnected) { resizeHost(); scheduleFixedScan(); }
   });

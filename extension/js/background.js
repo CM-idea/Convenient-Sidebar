@@ -42,6 +42,7 @@ function scheduleEmbedRulesInit() {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
+  refreshFloatingContentInOpenTabs();
   scheduleIconThemeInit();
   scheduleEmbedRulesInit();
 });

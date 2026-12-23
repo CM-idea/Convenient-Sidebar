@@ -172,6 +172,8 @@ async function resetModalIconToDefault() {
 }
 let currentSettings = { ...DEFAULT_SETTINGS };
 let frameLoadGeneration = 0;
+let currentPageUrl = '';
+let currentPageRequestMobile = false;
 let embedFallbackUrl = '';
 
 function setEmbedFallback(visible, url = '') {
@@ -243,6 +245,17 @@ async function syncFloatingCookies(url) {
   }
 }
 
+async function getSidebarStorageSnapshot(url) {
+  try {
+    const response = await chrome.runtime.sendMessage({ type: 'GET_SITE_STORAGE_SNAPSHOT', url });
+    if (response?.ok && response.entries && typeof response.entries === 'object' &&
+        !Array.isArray(response.entries)) return response.entries;
+  } catch (error) {
+    console.warn('[便捷边栏] 无法读取站点本地存储:', error);
+  }
+  return {};
+}
+
 async function getRequestMobileForUrl(url) {
   if (SidebarHome.isHomeUrl(url)) return false;
 
@@ -262,12 +275,22 @@ async function getRequestMobileForUrl(url) {
   }
 }
 
-function prepareSidebarFrame(requestMobile = false) {
+function buildSidebarFrameUrl(target, requestMobile = false, storageEntries = null) {
   const params = new URLSearchParams();
   params.set('anything-copilot_webview', '');
   params.set('ua', resolveSidebarUserAgent(requestMobile));
   params.set('ssc', '1');
-  startupFrame.name = params.toString();
+  if (storageEntries && typeof storageEntries === 'object' && Object.keys(storageEntries).length) {
+    try {
+      const serialized = JSON.stringify(storageEntries);
+      if (serialized.length <= 250000) params.set('storage', serialized);
+    } catch {}
+  }
+  const url = new URL(target);
+  const originalHash = url.hash;
+  if (originalHash) params.set('originalHash', originalHash);
+  url.hash = params.toString();
+  return url.href;
 }
 
 function setPageLoading(visible) {
@@ -290,12 +313,17 @@ function waitForFrameLoad(frame, timeoutMs = 12000) {
   });
 }
 
-async function loadUrlInSidebarFrame(url, requestMobile = false) {
+async function loadUrlInSidebarFrame(url, requestMobile = false, { forceReload = false } = {}) {
   const target = normalizeUrl(url);
+  currentPageUrl = target;
+  currentPageRequestMobile = Boolean(requestMobile);
   frameLoadGeneration += 1;
   const generation = frameLoadGeneration;
 
   await syncFloatingCookies(target);
+  if (generation !== frameLoadGeneration) return;
+
+  const storageSnapshot = await getSidebarStorageSnapshot(target);
   if (generation !== frameLoadGeneration) return;
 
   homeView.hidden = true;
@@ -308,8 +336,12 @@ async function loadUrlInSidebarFrame(url, requestMobile = false) {
 
   if (generation !== frameLoadGeneration) return;
 
-  prepareSidebarFrame(requestMobile);
-  startupFrame.src = target;
+  if (forceReload) {
+    startupFrame.src = 'about:blank';
+    await waitForFrameLoad(startupFrame, 1000);
+    if (generation !== frameLoadGeneration) return;
+  }
+  startupFrame.src = buildSidebarFrameUrl(target, requestMobile, storageSnapshot);
   await waitForFrameLoad(startupFrame, 40000);
 
   if (generation === frameLoadGeneration) {
@@ -361,6 +393,7 @@ async function openUrl(url, options = {}) {
 
 function showQuickAccessHome() {
   frameLoadGeneration += 1;
+  currentPageUrl = '';
   startupFrame.removeAttribute('src');
   setEmbedFallback(false);
   setPageLoading(false);
@@ -1300,6 +1333,39 @@ searchInput.addEventListener('drop', (event) => {
   void openUrl(shortcutUrl);
 });
 
+window.addEventListener('message', (event) => {
+  if (!floatingView || window.parent === window) return;
+  if (event.source !== window.parent || event.data?.type !== 'SIDEBAR_FLOATING_REFRESH') return;
+  if (pageView.hidden) {
+    window.location.reload();
+    return;
+  }
+  const url = currentPageUrl || embedFallbackUrl;
+  if (!url) {
+    window.location.reload();
+    return;
+  }
+  void loadUrlInSidebarFrame(url, currentPageRequestMobile, { forceReload: true }).catch((error) => {
+    console.warn('[便捷边栏] 刷新悬浮页面失败:', error);
+  });
+});
+
+window.addEventListener('message', (event) => {
+  if (event.source !== startupFrame.contentWindow) return;
+  const data = event.data;
+  if (!data || data.type !== 'SIDEBAR_SITE_STORAGE') return;
+  if (typeof data.origin !== 'string' || !/^https?:\/\//i.test(data.origin)) return;
+  if (!data.entries || typeof data.entries !== 'object' || Array.isArray(data.entries)) return;
+  let frameOrigin = '';
+  try { frameOrigin = new URL(currentPageUrl || startupFrame.src).origin; } catch {}
+  if (data.origin !== frameOrigin) return;
+  void chrome.runtime.sendMessage({
+    type: 'SAVE_SITE_STORAGE',
+    origin: data.origin,
+    entries: data.entries,
+  }).catch(() => {});
+});
+
 searchEngineButton.addEventListener('click', (event) => {
   event.stopPropagation();
   searchEngineMenu.hidden = !searchEngineMenu.hidden;
@@ -1330,7 +1396,7 @@ embedFallbackOpenTab.addEventListener('click', () => {
 
 function getCurrentEmbeddedPageContext() {
   if (pageView.hidden) return null;
-  const pageUrl = startupFrame.getAttribute('src') || startupFrame.src || '';
+  const pageUrl = currentPageUrl || startupFrame.src || '';
   if (!/^https?:\/\//i.test(pageUrl)) return null;
 
   let match = null;

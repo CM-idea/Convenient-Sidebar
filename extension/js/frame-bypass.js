@@ -3,18 +3,52 @@
 
   if (window.top === window.self) return;
 
-  const params = new URLSearchParams(window.name);
+  const hashParams = location.hash.includes('anything-copilot_webview')
+    ? new URLSearchParams(location.hash.slice(1)) : null;
+  const params = hashParams || new URLSearchParams(window.name);
   if (!params.has('anything-copilot_webview')) return;
 
   const ua = params.get('ua');
   const isMobileUa = Boolean(ua && /Mobile/i.test(ua));
   const sscEnabled = params.get('ssc') === '1';
+  const serializedStorage = params.get('storage');
+  if (hashParams) {
+    try {
+      const originalHash = params.get('originalHash') || '';
+      history.replaceState(history.state, '', `${location.pathname}${location.search}${originalHash}`);
+    } catch (_) {
+      // ignore
+    }
+  }
 
   // 读取完嵌入配置后立即清空 window.name，避免站点通过它发现插件的注入参数。
   try {
     window.name = '';
   } catch (_) {
     // ignore
+  }
+
+  if (serializedStorage) {
+    try {
+      const entries = JSON.parse(serializedStorage);
+      if (entries && typeof entries === 'object' && !Array.isArray(entries)) {
+        for (const [key, value] of Object.entries(entries)) {
+          if (typeof value !== 'string') continue;
+          try {
+            const current = localStorage.getItem(key);
+            const trimmed = (current || '').trim();
+            const isBlank = current === null || !trimmed ||
+              ['null', 'undefined', '{}', '[]'].includes(trimmed) ||
+              /"value"\s*:\s*null/.test(trimmed);
+            if (isBlank) localStorage.setItem(key, value);
+          } catch (_) {
+            // ignore
+          }
+        }
+      }
+    } catch (_) {
+      // ignore
+    }
   }
 
   if (ua) {
@@ -136,5 +170,33 @@
     } catch (_) {
       // ignore
     }
+  }
+
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    let lastStorageSnapshot = '';
+    const postStorageSnapshot = () => {
+      try {
+        const entries = {};
+        for (let index = 0; index < localStorage.length; index += 1) {
+          const key = localStorage.key(index);
+          if (typeof key !== 'string') continue;
+          const value = localStorage.getItem(key);
+          if (typeof value === 'string') entries[key] = value;
+        }
+        const serialized = JSON.stringify(entries);
+        if (serialized === lastStorageSnapshot) return;
+        lastStorageSnapshot = serialized;
+        window.parent.postMessage({
+          type: 'SIDEBAR_SITE_STORAGE',
+          origin: location.origin,
+          entries,
+        }, '*');
+      } catch (_) {
+        // ignore
+      }
+    };
+    postStorageSnapshot();
+    setInterval(postStorageSnapshot, 750);
+    window.addEventListener('pagehide', postStorageSnapshot);
   }
 })();
