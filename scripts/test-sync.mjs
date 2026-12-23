@@ -62,7 +62,7 @@ async function until(condition, message) {
   }
 }
 
-assert.equal(manifest.version, '1.1.0');
+assert.equal(manifest.version, '1.8.0');
 assert.ok(manifest.key?.length > 300);
 
 const first = makeClient({
