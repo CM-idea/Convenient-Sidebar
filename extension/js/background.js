@@ -11,6 +11,7 @@ async function readSavedIconSettings() {
   return {
     iconTheme: normalizeIconTheme(settings.iconTheme),
     iconCustomUrl: settings.iconCustomUrl || '',
+    iconCustomColor: settings.iconCustomColor || '',
   };
 }
 
@@ -64,6 +65,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   applyToolbarIcon({
     iconTheme: settings.iconTheme,
     iconCustomUrl: settings.iconCustomUrl || '',
+    iconCustomColor: settings.iconCustomColor || '',
   }).catch((error) => {
     console.error('[便捷边栏] 存储变更后设置工具栏图标失败:', error);
   });
@@ -82,6 +84,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   applyToolbarIcon({
     iconTheme: message.theme,
     iconCustomUrl: message.iconCustomUrl || '',
+    iconCustomColor: message.iconCustomColor || '',
   })
     .then(() => sendResponse({ ok: true }))
     .catch((error) => sendResponse({ ok: false, error: String(error) }));

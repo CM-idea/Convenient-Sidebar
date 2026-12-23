@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS = {
   searchCustomTemplate: '',
   iconTheme: 'light',
   iconCustomUrl: '',
+  iconCustomColor: '',
 };
 
 const settingsNavItems = document.querySelectorAll('.options-nav__item');
@@ -35,9 +36,12 @@ const optionsVersionEl = document.getElementById('options-version');
 const iconThemeCustomFileInput = document.getElementById('icon-theme-custom-file');
 const iconThemeCustomPreviewImg = document.getElementById('icon-theme-custom-preview-img');
 const iconThemeCustomPreview = document.getElementById('icon-theme-custom-preview');
+const iconThemeCustomColorInput = document.getElementById('icon-theme-custom-color');
 const backupFileInput = document.getElementById('backup-file');
 const backupStatus = document.getElementById('backup-status');
 const syncStatus = document.getElementById('sync-status');
+let customColorSaveTimer = 0;
+let iconThemeApplyToken = 0;
 
 function showSyncStatus(status) {
   if (!syncStatus) return;
@@ -76,6 +80,7 @@ async function applyToolbarIconSettings(settings) {
   await applyToolbarIcon({
     iconTheme: settings.iconTheme,
     iconCustomUrl: settings.iconCustomUrl || '',
+    iconCustomColor: settings.iconCustomColor || '',
   });
 }
 
@@ -107,7 +112,73 @@ function openCustomIconThemeFilePicker() {
   iconThemeCustomFileInput?.click();
 }
 
+async function saveCustomIconColor(rawColor) {
+  const color = normalizeCustomIconColor(rawColor);
+  if (!color) return false;
+
+  const token = ++iconThemeApplyToken;
+  const settings = await loadSettings();
+  if (token !== iconThemeApplyToken) return false;
+
+  settings.iconTheme = 'color';
+  settings.iconCustomColor = color;
+  await saveSettings(settings);
+  if (token !== iconThemeApplyToken) return false;
+
+  document.querySelectorAll('input[name="icon-theme"]').forEach((input) => {
+    input.checked = input.value === 'color';
+  });
+  try {
+    await applyToolbarIconSettings(settings);
+  } catch (error) {
+    console.error('切换自定义图标颜色失败:', error);
+  }
+  return true;
+}
+
 iconThemeCustomFileInput?.addEventListener('change', handleCustomIconThemeFileSelect);
+
+iconThemeCustomColorInput?.addEventListener('input', () => {
+  const rawColor = iconThemeCustomColorInput.value;
+  const color = normalizeCustomIconColor(rawColor);
+  iconThemeCustomColorInput.classList.toggle(
+    'options-icon-option__color-input--invalid',
+    Boolean(rawColor.trim()) && !color,
+  );
+  clearTimeout(customColorSaveTimer);
+  if (!color) return;
+
+  document.querySelectorAll('input[name="icon-theme"]').forEach((input) => {
+    input.checked = input.value === 'color';
+  });
+  customColorSaveTimer = setTimeout(() => {
+    customColorSaveTimer = 0;
+    void saveCustomIconColor(color);
+  }, 180);
+});
+
+iconThemeCustomColorInput?.addEventListener('change', async () => {
+  clearTimeout(customColorSaveTimer);
+  customColorSaveTimer = 0;
+  const rawColor = iconThemeCustomColorInput.value;
+  const color = normalizeCustomIconColor(rawColor);
+  if (color) {
+    const saved = await saveCustomIconColor(color);
+    if (saved) iconThemeCustomColorInput.value = color;
+    iconThemeCustomColorInput.classList.remove('options-icon-option__color-input--invalid');
+  } else if (rawColor.trim()) {
+    const settings = await loadSettings();
+    iconThemeCustomColorInput.value = normalizeCustomIconColor(settings.iconCustomColor) || '';
+    iconThemeCustomColorInput.classList.remove('options-icon-option__color-input--invalid');
+  }
+});
+
+iconThemeCustomColorInput?.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    iconThemeCustomColorInput.blur();
+  }
+});
 
 iconThemeCustomPreview?.addEventListener('click', (event) => {
   event.preventDefault();
@@ -406,6 +477,10 @@ function applySettingsToForm(settings) {
   document.querySelectorAll('input[name="icon-theme"]').forEach((input) => {
     input.checked = input.value === (settings.iconTheme || 'light');
   });
+  if (iconThemeCustomColorInput) {
+    iconThemeCustomColorInput.value = normalizeCustomIconColor(settings.iconCustomColor) || '';
+    iconThemeCustomColorInput.classList.remove('options-icon-option__color-input--invalid');
+  }
   updateCustomIconThemePreview(settings.iconCustomUrl || '');
 }
 
@@ -417,9 +492,24 @@ function applyDisplayModeToForm(mode) {
 }
 
 async function applyExtensionIconTheme(theme) {
+  clearTimeout(customColorSaveTimer);
+  customColorSaveTimer = 0;
+  const token = ++iconThemeApplyToken;
   const settings = await loadSettings();
-  settings.iconTheme = normalizeIconTheme(theme);
+  if (token !== iconThemeApplyToken) return;
+  const nextTheme = normalizeIconTheme(theme);
+  if (nextTheme === 'color') {
+    const inputColor = normalizeCustomIconColor(iconThemeCustomColorInput?.value || '');
+    const savedColor = normalizeCustomIconColor(settings.iconCustomColor);
+    settings.iconCustomColor = inputColor || savedColor || DEFAULT_CUSTOM_ICON_COLOR;
+    if (iconThemeCustomColorInput) {
+      iconThemeCustomColorInput.value = settings.iconCustomColor;
+      iconThemeCustomColorInput.classList.remove('options-icon-option__color-input--invalid');
+    }
+  }
+  settings.iconTheme = nextTheme;
   await saveSettings(settings);
+  if (token !== iconThemeApplyToken) return;
   updateCustomIconThemePreview(settings.iconCustomUrl || '');
 
   try {
@@ -444,6 +534,7 @@ async function collectSettingsFromForm() {
     searchCustomTemplate: searchCustomTemplateInput.value.trim(),
     iconTheme,
     iconCustomUrl: currentSettings.iconCustomUrl || '',
+    iconCustomColor: currentSettings.iconCustomColor || '',
   };
 }
 

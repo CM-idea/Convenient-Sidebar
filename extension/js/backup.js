@@ -36,8 +36,10 @@ const SidebarBackup = {
       loadMode: oneOf('loadMode', ['sidebar', 'browser']),
       searchEngine: oneOf('searchEngine', ['google', 'bing', 'baidu', 'custom']),
       searchCustomTemplate: string('searchCustomTemplate'),
-      iconTheme: oneOf('iconTheme', ['light', 'dark', 'custom']),
+      iconTheme: oneOf('iconTheme', ['light', 'dark', 'color', 'custom']),
       iconCustomUrl: this.safeImage(source.iconCustomUrl),
+      iconCustomColor: normalizeCustomIconColor(source.iconCustomColor)
+        || normalizeCustomIconColor(defaults.iconCustomColor),
     };
 
     const ids = new Set(['bm-default-home']);
