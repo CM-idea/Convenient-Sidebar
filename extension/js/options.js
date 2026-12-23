@@ -957,12 +957,15 @@ async function initBookmarkSettings() {
   let shortcuts = await loadShortcuts();
 
   const { shortcuts: homeMigrated, changed: homeChanged } = SidebarHome.migrateShortcuts(shortcuts);
-  const { shortcuts: withDefault, changed: defaultChanged } =
+  const { shortcuts: withHome, changed: homeDefaultChanged } =
     SidebarHome.ensureDefaultShortcuts(homeMigrated);
+  const { shortcuts: withDefault, changed: defaultChanged } =
+    await DefaultShortcuts.ensureDefaults(withHome);
   shortcuts = withDefault;
 
-  if (homeChanged || defaultChanged) {
-    await saveShortcuts(normalizeShortcutOrder(shortcuts));
+  if (homeChanged || homeDefaultChanged || defaultChanged) {
+    shortcuts = normalizeShortcutOrder(shortcuts);
+    await saveShortcuts(shortcuts);
   }
 
   const migrated = await IconStore.migrateShortcutIcons(shortcuts);

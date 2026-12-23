@@ -1,11 +1,19 @@
 const SIDEBAR_SESSION_RULE_ID = 100;
 const SIDEBAR_DYNAMIC_RULE_ID = 2;
 
-const MOBILE_USER_AGENT =
-  'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const FALLBACK_CHROME_MAJOR = '131';
+
+function resolveMobileUserAgent(baseUserAgent) {
+  const base = String(baseUserAgent || '');
+  const versionMatch = base.match(/(?:Chrome|Chromium|Edg(?:e|A)?)\/(\d+)/i);
+  const major = versionMatch ? versionMatch[1] : FALLBACK_CHROME_MAJOR;
+  return `Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Mobile Safari/537.36`;
+}
+
+const MOBILE_USER_AGENT = resolveMobileUserAgent('');
 
 function resolveEmbedUserAgent(baseUserAgent, requestMobile) {
-  if (requestMobile) return MOBILE_USER_AGENT;
+  if (requestMobile) return resolveMobileUserAgent(baseUserAgent);
   return baseUserAgent || navigator.userAgent;
 }
 
@@ -15,12 +23,34 @@ function buildRequestHeaders(userAgent, requestMobile = false) {
     { header: 'Sec-Fetch-Dest', operation: 'set', value: 'document' },
     { header: 'Sec-Fetch-Site', operation: 'set', value: 'same-origin' },
     { header: 'If-None-Match', operation: 'remove' },
+    { header: 'If-Modified-Since', operation: 'remove' },
   ];
 
   if (requestMobile) {
+    // 让请求头里的 UA Client Hints 与模拟的 Android Chrome 保持一致。
+    const versionMatch = String(userAgent).match(/Chrome\/(\d+)/);
+    const major = versionMatch ? versionMatch[1] : FALLBACK_CHROME_MAJOR;
+    const fullVersion = `${major}.0.0.0`;
+
     headers.push(
+      {
+        header: 'Sec-CH-UA',
+        operation: 'set',
+        value: `"Chromium";v="${major}", "Google Chrome";v="${major}", "Not_A Brand";v="24"`,
+      },
       { header: 'Sec-CH-UA-Mobile', operation: 'set', value: '?1' },
-      { header: 'Sec-CH-UA-Platform', operation: 'set', value: '"Android"' }
+      { header: 'Sec-CH-UA-Platform', operation: 'set', value: '"Android"' },
+      { header: 'Sec-CH-UA-Platform-Version', operation: 'set', value: '"13.0.0"' },
+      { header: 'Sec-CH-UA-Model', operation: 'set', value: '"Pixel 7"' },
+      { header: 'Sec-CH-UA-Arch', operation: 'set', value: '"arm"' },
+      { header: 'Sec-CH-UA-Bitness', operation: 'set', value: '"64"' },
+      {
+        header: 'Sec-CH-UA-Full-Version-List',
+        operation: 'set',
+        value: `"Chromium";v="${fullVersion}", "Google Chrome";v="${fullVersion}", "Not_A Brand";v="24.0.0.0"`,
+      },
+      { header: 'Sec-CH-UA-WoW64', operation: 'remove' },
+      { header: 'Sec-CH-UA-Full-Version', operation: 'remove' }
     );
   }
 
@@ -33,6 +63,11 @@ const RESPONSE_STRIP_HEADERS = [
   { header: 'Content-Security-Policy-Report-Only', operation: 'remove' },
 ];
 
+const SIDEBAR_RULE_CONDITION = {
+  initiatorDomains: [chrome.runtime.id],
+  resourceTypes: ['sub_frame'],
+};
+
 function buildSidebarSessionRules(userAgent, requestMobile = false) {
   return [
     {
@@ -43,9 +78,7 @@ function buildSidebarSessionRules(userAgent, requestMobile = false) {
         requestHeaders: buildRequestHeaders(userAgent, requestMobile),
         responseHeaders: RESPONSE_STRIP_HEADERS,
       },
-      condition: {
-        initiatorDomains: [chrome.runtime.id],
-      },
+      condition: SIDEBAR_RULE_CONDITION,
     },
   ];
 }
@@ -60,9 +93,7 @@ function buildSidebarDynamicRules(userAgent, requestMobile = false) {
         requestHeaders: buildRequestHeaders(userAgent, requestMobile),
         responseHeaders: RESPONSE_STRIP_HEADERS,
       },
-      condition: {
-        initiatorDomains: [chrome.runtime.id],
-      },
+      condition: SIDEBAR_RULE_CONDITION,
     },
   ];
 }
@@ -98,18 +129,22 @@ async function ensureContentScriptsAllFrames() {
   }
 }
 
-async function initEmbedRules(userAgent) {
-  await Promise.all([
-    registerSidebarSessionRules(userAgent),
-    registerSidebarDynamicRules(userAgent),
-  ]);
+async function initEmbedRules() {
+  // 只保留随当前侧边栏上下文更新的 session 规则。
+  // 旧版本同时写入的 dynamic 规则可能在其他页面打开时把 UA 重置回桌面端，这里将其清理。
+  try {
+    await chrome.declarativeNetRequest.updateDynamicRules({
+      removeRuleIds: [SIDEBAR_DYNAMIC_RULE_ID],
+    });
+  } catch (error) {
+    console.warn('[便捷边栏] 清理旧的嵌入规则失败:', error);
+  }
 }
 
 async function registerSidebarEmbedContext(_tabId, _url, userAgent, requestMobile = false) {
   const ua = resolveEmbedUserAgent(userAgent, requestMobile);
   await Promise.all([
     registerSidebarSessionRules(ua, requestMobile),
-    registerSidebarDynamicRules(ua, requestMobile),
     ensureContentScriptsAllFrames(),
   ]);
 }
@@ -145,8 +180,13 @@ const SidebarEmbedRules = {
   registerSidebarEmbedContext,
   registerSidebarSessionRules,
   registerSidebarDynamicRules,
+  initEmbedRules,
   ensureContentScriptsAllFrames,
   resolveEmbedUserAgent,
+  resolveMobileUserAgent,
+  buildRequestHeaders,
+  buildSidebarSessionRules,
+  buildSidebarDynamicRules,
   MOBILE_USER_AGENT,
 };
 

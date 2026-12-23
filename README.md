@@ -12,6 +12,12 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 - Drag-and-drop reordering
 - Overflow shortcuts are automatically tucked into a dropdown menu
 
+### Built-in Quick Access
+- First launch includes handy general-purpose AI and translation shortcuts: Gemini, ChatGPT, DeepSeek, Google Translate, Microsoft Translator, Youdao Translate, Claude, Kimi, and Doubao
+- No bundled brand logos — after seeding, each shortcut reads the favicon declared by its own website (preferring `<link rel="icon">`) and stores it as the shortcut icon in extension storage
+- Youdao Translate defaults to mobile simulation (Android Chrome)
+- Built-in shortcuts are seeded only once — edit or delete them freely afterwards without them being re-added
+
 ### In-Sidebar Browsing
 - Open web pages inside the sidebar via iframe without leaving the current page
 - **Bypass iframe detection**: Automatically strips `X-Frame-Options`, `Content-Security-Policy`, and cookie same-site restrictions (`SameSite`/`Secure`/`Partitioned`) to circumvent iframe blocking
@@ -73,6 +79,7 @@ convenient-sidebar/
 │   │   ├── background.js
 │   │   ├── floating-content.js
 │   │   ├── embed-rules.js
+│   │   ├── default-shortcuts.js # Built-in AI / translation shortcuts (one-time seeding)
 │   │   └── ...
 │   └── icons/             # Icon assets
 └── scripts/
