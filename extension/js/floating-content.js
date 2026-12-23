@@ -264,8 +264,8 @@ if (!globalThis.__convenientSidebarFloating) {
     const footer = document.createElement('div');
     footer.className = 'rail-footer';
     footer.append(
-      button('+', '添加快捷访问', () => showPanel('__add__')),
       iconButton('icon--dock', '切换到 Edge 原生侧边栏', () => dock.click()),
+      button('+', '添加快捷访问', () => showPanel('__add__')),
       button('×', '隐藏图标栏（点击扩展图标重新打开）', () => {
         chrome.runtime.sendMessage({ type: 'FLOATING_DISMISS' });
         hideRail();

@@ -40,7 +40,7 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 - The centered **悬浮显示** card at the bottom of the side panel toggles the same mode; in floating mode, a persistent icon rail appears on the right side of regular web pages
 - Pages reserve 48 px for the rail, and fixed buttons near the right edge try to move out of its way
 - Click an icon to open an overlay panel to the left of the rail; use ↻ in the title bar to refresh, × to close only the panel, and the rail stays visible
-- The rail footer can add shortcuts, switch back to the native sidebar, or hide the rail; click the extension toolbar icon to show it again
+- The rail footer can switch back to the native sidebar, add shortcuts, or hide the rail, in that order; click the extension toolbar icon to show it again
 - Drag the left edge of the floating panel to resize it; its width is limited to the available page area
 - The “标签数量” setting under Basic controls how many shortcuts appear horizontally at the top (1–7, default 7; the more menu is not counted)
 - Supports all injectable regular pages (including `file://` pages when file access is allowed) and the extension's own settings page
