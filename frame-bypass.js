@@ -8,6 +8,14 @@
 
   const ua = params.get('ua');
   const isMobileUa = Boolean(ua && /Mobile/i.test(ua));
+  const sscEnabled = params.get('ssc') === '1';
+
+  // 读取完嵌入配置后立即清空 window.name，避免站点通过它发现插件的注入参数。
+  try {
+    window.name = '';
+  } catch (_) {
+    // ignore
+  }
 
   if (ua) {
     try {
@@ -46,52 +54,67 @@
     }
 
     try {
-      const uaData = navigator.userAgentData;
-      if (uaData) {
-        const mobileBrands = [
-          { brand: 'Chromium', version: '131' },
-          { brand: 'Google Chrome', version: '131' },
-          { brand: 'Not_A Brand', version: '24' },
-        ];
-        Object.defineProperty(navigator, 'userAgentData', {
-          get() {
-            return {
-              brands: mobileBrands,
-              mobile: true,
-              platform: 'Android',
-              getHighEntropyValues(hints) {
-                const values = {
-                  brands: mobileBrands,
-                  mobile: true,
-                  platform: 'Android',
-                  platformVersion: '13.0.0',
-                  architecture: '',
-                  bitness: '',
-                  model: 'Pixel 7',
-                  uaFullVersion: '131.0.0.0',
-                };
-                const result = {};
-                for (const hint of hints || []) {
-                  if (Object.prototype.hasOwnProperty.call(values, hint)) {
-                    result[hint] = values[hint];
-                  }
+      if (!('ontouchstart' in window)) window.ontouchstart = null;
+      if (!('ontouchstart' in document)) document.ontouchstart = null;
+    } catch (_) {
+      // ignore
+    }
+
+    const versionMatch = String(ua || '').match(/Chrome\/(\d+)/);
+    const chromeMajor = versionMatch ? versionMatch[1] : '131';
+    const chromeFullVersion = `${chromeMajor}.0.0.0`;
+    const mobileBrands = [
+      { brand: 'Chromium', version: chromeMajor },
+      { brand: 'Google Chrome', version: chromeMajor },
+      { brand: 'Not_A Brand', version: '24' },
+    ];
+    const mobileFullVersionList = mobileBrands.map((brand) => ({
+      brand: brand.brand,
+      version: brand.brand === 'Not_A Brand' ? '24.0.0.0' : chromeFullVersion,
+    }));
+
+    try {
+      Object.defineProperty(navigator, 'userAgentData', {
+        get() {
+          return {
+            brands: mobileBrands,
+            mobile: true,
+            platform: 'Android',
+            getHighEntropyValues(hints) {
+              const values = {
+                brands: mobileBrands,
+                mobile: true,
+                platform: 'Android',
+                platformVersion: '13.0.0',
+                architecture: 'arm',
+                bitness: '64',
+                model: 'Pixel 7',
+                uaFullVersion: chromeFullVersion,
+                fullVersionList: mobileFullVersionList,
+                wow64: false,
+                formFactors: ['Mobile'],
+              };
+              const result = { brands: mobileBrands, mobile: true, platform: 'Android' };
+              for (const hint of hints || []) {
+                if (Object.prototype.hasOwnProperty.call(values, hint)) {
+                  result[hint] = values[hint];
                 }
-                return Promise.resolve(result);
-              },
-              toJSON() {
-                return { brands: mobileBrands, mobile: true, platform: 'Android' };
-              },
-            };
-          },
-          configurable: true,
-        });
-      }
+              }
+              return Promise.resolve(result);
+            },
+            toJSON() {
+              return { brands: mobileBrands, mobile: true, platform: 'Android' };
+            },
+          };
+        },
+        configurable: true,
+      });
     } catch (_) {
       // ignore
     }
   }
 
-  if (params.get('ssc') === '1') {
+  if (sscEnabled) {
     try {
       const getter = document.__lookupGetter__('cookie');
       const setter = document.__lookupSetter__('cookie');

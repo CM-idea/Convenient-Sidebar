@@ -157,9 +157,10 @@ function resolveSidebarUserAgent(requestMobile = false) {
   if (globalThis.SidebarEmbedRules?.resolveEmbedUserAgent) {
     return globalThis.SidebarEmbedRules.resolveEmbedUserAgent(base, requestMobile);
   }
-  return requestMobile
-    ? 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
-    : base;
+  if (!requestMobile) return base;
+  const versionMatch = String(base).match(/(?:Chrome|Chromium|Edg(?:e|A)?)\/(\d+)/i);
+  const major = versionMatch ? versionMatch[1] : '131';
+  return `Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Mobile Safari/537.36`;
 }
 
 async function getRequestMobileForUrl(url) {
@@ -792,14 +793,16 @@ async function init() {
   currentSettings = settings;
 
   const { shortcuts: homeMigrated, changed: homeChanged } = migrateHomeShortcuts(shortcuts);
-  const { shortcuts: withDefault, changed: defaultChanged } =
+  const { shortcuts: withHome, changed: homeDefaultChanged } =
     SidebarHome.ensureDefaultShortcuts(homeMigrated);
+  const { shortcuts: withDefault, changed: defaultChanged } =
+    await DefaultShortcuts.ensureDefaults(withHome);
   const workingShortcuts = withDefault;
 
   const normalized = normalizeShortcutOrder(workingShortcuts);
   renderUI(normalized);
 
-  if (homeChanged || defaultChanged) {
+  if (homeChanged || homeDefaultChanged || defaultChanged) {
     await saveShortcuts(normalized);
   }
 

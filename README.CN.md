@@ -10,6 +10,12 @@ Chrome / Edge 浏览器侧边栏插件，提供快捷访问、网页嵌入浏览
 - 支持拖拽排序
 - 溢出快捷方式自动收纳至下拉菜单
 
+### 默认快捷访问
+- 首次加载时自动加入常用通用 AI 与翻译快捷方式：Gemini、ChatGPT、DeepSeek、谷歌翻译、微软翻译、有道翻译、Claude、Kimi、豆包
+- 插件不内置品牌 logo；初始化快捷方式后读取对应网站声明的 favicon（优先 `<link rel="icon">`），并保存到插件本地存储的快捷方式图标中
+- 有道翻译默认开启移动端模拟（Android Chrome）
+- 默认快捷方式只在首次加载时写入，之后可以自由编辑或删除，不会被重新加回
+
 ### 侧边栏嵌入浏览
 - 在侧边栏内以 iframe 形式打开网页，无需离开当前页面
 - **突破 iframe 检测**：自动移除 `X-Frame-Options`、`Content-Security-Policy` 及 Cookie 同站限制（`SameSite`/`Secure`/`Partitioned`），绕过网站对 iframe 嵌入的拦截
@@ -67,6 +73,7 @@ Chrome / Edge 浏览器侧边栏插件，提供快捷访问、网页嵌入浏览
 ├── icon-theme.js          # 工具栏图标主题管理
 ├── icon-store.js          # 站点图标抓取与存储
 ├── sidebar-home.js        # 主页快捷方式处理
+├── default-shortcuts.js   # 默认通用 AI / 翻译快捷方式及一次性初始化
 ├── icons/                 # 图标资源
 │   ├── icon16.png
 │   ├── icon48.png
@@ -82,7 +89,7 @@ Chrome / Edge 浏览器侧边栏插件，提供快捷访问、网页嵌入浏览
 │   ├── down.svg
 │   └── ...
 └── scripts/
-    └── generate-icons.mjs # 图标生成脚本
+    └── generate-icons.mjs # 扩展图标生成脚本
 ```
 
 ## 技术栈
