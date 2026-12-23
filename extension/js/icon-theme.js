@@ -1,13 +1,18 @@
 const ICON_PATHS = {
   light: {
-    16: 'icons/icon-dark16.png',
-    48: 'icons/icon-dark48.png',
-    128: 'icons/icon-dark128.png',
+    16: 'icons/icon-light16.png',
+    48: 'icons/icon-light48.png',
+    128: 'icons/icon-light128.png',
   },
   dark: {
     16: 'icons/icon16.png',
     48: 'icons/icon48.png',
     128: 'icons/icon128.png',
+  },
+  blue: {
+    16: 'icons/icon-dark16.png',
+    48: 'icons/icon-dark48.png',
+    128: 'icons/icon-dark128.png',
   },
 };
 
@@ -16,6 +21,7 @@ const DEFAULT_CUSTOM_ICON_COLOR = '#2563EB';
 
 function normalizeIconTheme(theme) {
   if (theme === 'dark') return 'dark';
+  if (theme === 'blue') return 'blue';
   if (theme === 'color') return 'color';
   if (theme === 'custom') return 'custom';
   return 'light';

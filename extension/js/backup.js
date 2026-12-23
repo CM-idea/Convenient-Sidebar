@@ -36,7 +36,7 @@ const SidebarBackup = {
       loadMode: oneOf('loadMode', ['sidebar', 'browser']),
       searchEngine: oneOf('searchEngine', ['google', 'bing', 'baidu', 'custom']),
       searchCustomTemplate: string('searchCustomTemplate'),
-      iconTheme: oneOf('iconTheme', ['light', 'dark', 'color', 'custom']),
+      iconTheme: oneOf('iconTheme', ['light', 'dark', 'blue', 'color', 'custom']),
       iconCustomUrl: this.safeImage(source.iconCustomUrl),
       iconCustomColor: normalizeCustomIconColor(source.iconCustomColor)
         || normalizeCustomIconColor(defaults.iconCustomColor),

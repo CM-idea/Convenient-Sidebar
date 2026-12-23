@@ -47,8 +47,8 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 - Custom startup URL
 
 ### Toolbar Icon
-- Light / Dark / Custom icon (upload your own image)
-- Custom color: enter a hex color in the “自定义颜色” field to recolor the toolbar icon immediately (`#RGB`, `#RRGGBB`, and `#RRGGBBAA` are supported)
+- Light / Dark / Blue / Custom icon (upload your own image)
+- Custom color: enter a hex color in the custom color input (placeholder “请输入自定义颜色”) to recolor the toolbar icon immediately (`#RGB`, `#RRGGBB`, and `#RRGGBBAA` are supported)
 
 ### Cross-device Sync
 - With sync enabled on the same Edge account and this unpacked build installed on each device, preferences, shortcut URLs/order, floating mode and width sync automatically

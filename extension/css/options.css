@@ -233,13 +233,18 @@ body {
 }
 
 .options-icon-option__box--light {
-  background: #eaf2ff;
-  color: #1d4ed8;
+  background: #555555;
+  color: #ffffff;
 }
 
 .options-icon-option__box--dark {
   background: #f6f7f7;
   color: #555555;
+}
+
+.options-icon-option__box--blue {
+  background: #eaf2ff;
+  color: #1d4ed8;
 }
 
 .options-icon-option__box--custom {
@@ -257,8 +262,8 @@ body {
   width: 12px;
   height: 12px;
   background-color: #2563eb;
-  -webkit-mask: url("../icons/plugin-icon-dark.svg") center / contain no-repeat;
-  mask: url("../icons/plugin-icon-dark.svg") center / contain no-repeat;
+  -webkit-mask: url("../icons/plugin-icon-blue.svg") center / contain no-repeat;
+  mask: url("../icons/plugin-icon-blue.svg") center / contain no-repeat;
 }
 
 .options-icon-option__color-input {
