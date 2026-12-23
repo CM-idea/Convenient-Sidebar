@@ -180,11 +180,24 @@ if (!globalThis.__convenientSidebarFloating) {
     for (const item of [home, ...shortcuts.filter((entry) => !isHome(entry))]) {
       const el = button('', item.title, () => showPanel(item.id));
       el.dataset.shortcut = item.id;
+      el.draggable = true;
+      el.addEventListener('dragstart', (event) => {
+        const dragUrl = isHome(item) ? chrome.runtime.getURL('sidepanel.html') : item.url;
+        if (!dragUrl) {
+          event.preventDefault();
+          return;
+        }
+        event.dataTransfer.effectAllowed = 'copyMove';
+        event.dataTransfer.setData('text/uri-list', dragUrl);
+        event.dataTransfer.setData('text/plain', dragUrl);
+        event.dataTransfer.setData('application/x-convenient-sidebar-shortcut', item.url || '');
+      });
       const iconUrl = isHome(item) ? chrome.runtime.getURL('icons/home.svg') : item.iconUrl;
       if (typeof iconUrl === 'string' && /^(?:https?:\/\/|data:image\/|chrome-extension:\/\/)/i.test(iconUrl)) {
         const img = document.createElement('img');
         img.src = iconUrl;
         img.alt = '';
+        img.draggable = false;
         img.onerror = () => {
           img.remove();
           el.textContent = (item.title || '?').slice(0, 1).toUpperCase();

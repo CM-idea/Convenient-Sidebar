@@ -10,6 +10,7 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 - Add frequently used websites to the sidebar toolbar (up to 7 slots) and grid view
 - Custom site icons — auto-fetch favicon or upload locally
 - Drag-and-drop reordering
+- Drag a toolbar shortcut, grid card, or floating-rail shortcut onto the browser tab strip or address bar to open its web page. Dropping onto the sidebar search field opens it directly as well. The behavior is the same in the embedded sidebar and the floating panel
 - Manage mode (“调整”) reveals the remove controls for shortcuts in one place; a “确认” card appears at the end of the grid while the bottom action cards stay unchanged
 - The home shortcut can be removed with a greyed placeholder that restores it via the restore button
 - Overflow shortcuts are automatically tucked into a dropdown menu

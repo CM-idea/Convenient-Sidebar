@@ -621,8 +621,13 @@ function startGridPointerDrag(event, shortcut, card) {
 
 function startShortcutDrag(event, shortcut) {
   draggedShortcut = shortcut;
-  event.dataTransfer.effectAllowed = 'move';
-  event.dataTransfer.setData('text/plain', String(shortcut.id || shortcut.url));
+  const dragUrl = SidebarHome.isHomeUrl(shortcut.url)
+    ? chrome.runtime.getURL('sidepanel.html')
+    : shortcut.url;
+  event.dataTransfer.effectAllowed = 'copyMove';
+  event.dataTransfer.setData('text/uri-list', dragUrl);
+  event.dataTransfer.setData('text/plain', dragUrl);
+  event.dataTransfer.setData('application/x-convenient-sidebar-shortcut', shortcut.url || '');
   event.currentTarget.classList.add('shortcut--dragging');
   closeDropdown();
 }
@@ -1259,6 +1264,24 @@ searchInput.addEventListener('keydown', (event) => {
     event.preventDefault();
     handleSearchSubmit();
   }
+});
+
+searchInput.addEventListener('dragover', (event) => {
+  if (!event.dataTransfer?.types?.includes('application/x-convenient-sidebar-shortcut')) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'copy';
+});
+
+searchInput.addEventListener('drop', (event) => {
+  const shortcutUrl = event.dataTransfer?.getData('application/x-convenient-sidebar-shortcut');
+  if (!shortcutUrl) return;
+  event.preventDefault();
+  searchInput.value = '';
+  if (SidebarHome.isHomeUrl(shortcutUrl)) {
+    showQuickAccessHome();
+    return;
+  }
+  void openUrl(shortcutUrl);
 });
 
 searchEngineButton.addEventListener('click', (event) => {
