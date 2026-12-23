@@ -658,7 +658,7 @@ function createGridDeleteButton() {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = `shortcut-item shortcut-item--manage${deleteMode ? ' shortcut-item--manage-active' : ''}`;
-  btn.title = deleteMode ? '退出删除模式' : '进入删除模式';
+  btn.title = deleteMode ? '退出调整模式' : '进入调整模式';
   btn.setAttribute('aria-label', btn.title);
   btn.setAttribute('aria-pressed', String(deleteMode));
 
@@ -666,12 +666,12 @@ function createGridDeleteButton() {
   icon.className = 'shortcut-item__icon shortcut-item__icon--manage';
   icon.innerHTML = deleteMode
     ? '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M5 12L10 17L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-    : '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M5 7H19M9 7V5H15V7M7 7L8 20H16L17 7M10 10V17M14 10V17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    : '';
   btn.appendChild(icon);
 
   const title = document.createElement('span');
   title.className = 'shortcut-item__title';
-  title.textContent = deleteMode ? '退出' : '删除';
+  title.textContent = deleteMode ? '退出' : '调整';
   btn.appendChild(title);
   btn.addEventListener('click', () => {
     deleteMode = !deleteMode;

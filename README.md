@@ -10,6 +10,7 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 - Add frequently used websites to the sidebar toolbar (up to 7 slots) and grid view
 - Custom site icons — auto-fetch favicon or upload locally
 - Drag-and-drop reordering
+- Manage mode (“调整”) reveals the remove controls for shortcuts in one place
 - Overflow shortcuts are automatically tucked into a dropdown menu
 
 ### Built-in Quick Access

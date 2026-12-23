@@ -615,6 +615,15 @@ body {
   color: #697584;
 }
 
+.shortcut-item--manage:not(.shortcut-item--manage-active) .shortcut-item__icon--manage::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  -webkit-mask: url("../icons/manage-filter.svg") center / contain no-repeat;
+  mask: url("../icons/manage-filter.svg") center / contain no-repeat;
+}
+
 .shortcut-item--manage .shortcut-item__icon--manage svg {
   width: 24px;
   height: 24px;
