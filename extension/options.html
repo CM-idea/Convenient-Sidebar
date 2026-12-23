@@ -58,84 +58,80 @@
 
       <main class="options-main">
         <div class="options-panel" data-panel="basic">
-          <section class="options-section">
-            <div class="options-section__row">
-              <h3 class="options-section__label">启动页面</h3>
-              <div class="options-section__content">
-                <label class="options-option">
-                  <input type="radio" name="startup-page" value="quickAccess" checked />
-                  <span class="options-option__box">快捷访问</span>
-                </label>
-                <label class="options-option">
-                  <input type="radio" name="startup-page" value="custom" />
-                  <input class="options-option__input" id="startup-custom-url" type="text" placeholder="请输入自定义网址" />
-                </label>
-              </div>
+          <section class="options-section options-section--stacked">
+            <h3 class="options-section__title">启动页面</h3>
+            <p class="options-section__description">选择打开侧边栏时首先显示的页面，也可以填写自定义网址。</p>
+            <div class="options-section__content">
+              <label class="options-option">
+                <input type="radio" name="startup-page" value="quickAccess" checked />
+                <span class="options-option__box">快捷访问</span>
+              </label>
+              <label class="options-option">
+                <input type="radio" name="startup-page" value="custom" />
+                <input class="options-option__input" id="startup-custom-url" type="text" placeholder="请输入自定义网址" />
+              </label>
             </div>
           </section>
 
-          <section class="options-section">
-            <div class="options-section__row">
-              <h3 class="options-section__label">加载方式</h3>
-              <div class="options-section__content">
-                <label class="options-option">
-                  <input type="radio" name="load-mode" value="sidebar" checked />
-                  <span class="options-option__box">侧边栏加载</span>
-                </label>
-                <label class="options-option">
-                  <input type="radio" name="load-mode" value="browser" />
-                  <span class="options-option__box">浏览器加载</span>
-                </label>
-              </div>
+          <section class="options-section options-section--stacked">
+            <h3 class="options-section__title">加载方式</h3>
+            <p class="options-section__description">选择在侧边栏内嵌打开网页，还是在新标签页中打开。</p>
+            <div class="options-section__content">
+              <label class="options-option">
+                <input type="radio" name="load-mode" value="sidebar" checked />
+                <span class="options-option__box">侧边栏加载</span>
+              </label>
+              <label class="options-option">
+                <input type="radio" name="load-mode" value="browser" />
+                <span class="options-option__box">浏览器加载</span>
+              </label>
             </div>
           </section>
 
-          <section class="options-section">
-            <div class="options-section__row">
-              <h3 class="options-section__label">搜索设置</h3>
-              <div class="options-section__content">
-                <label class="options-option">
-                  <input type="radio" name="search-engine" value="google" checked />
-                  <span class="options-option__box">谷歌搜索</span>
-                </label>
-                <label class="options-option">
-                  <input type="radio" name="search-engine" value="bing" />
-                  <span class="options-option__box">必应搜索</span>
-                </label>
-                <label class="options-option">
-                  <input type="radio" name="search-engine" value="baidu" />
-                  <span class="options-option__box">百度搜索</span>
-                </label>
-                <label class="options-option">
-                  <input type="radio" name="search-engine" value="custom" />
-                  <input class="options-option__input" id="search-custom-template" type="text" placeholder="请输入自定义搜索编码" />
-                </label>
-              </div>
+          <section class="options-section options-section--stacked">
+            <h3 class="options-section__title">搜索设置</h3>
+            <p class="options-section__description">选择搜索时使用的搜索引擎，也可以使用带 %s 占位符的自定义搜索地址。</p>
+            <div class="options-section__content">
+              <label class="options-option">
+                <input type="radio" name="search-engine" value="google" checked />
+                <span class="options-option__box">谷歌搜索</span>
+              </label>
+              <label class="options-option">
+                <input type="radio" name="search-engine" value="bing" />
+                <span class="options-option__box">必应搜索</span>
+              </label>
+              <label class="options-option">
+                <input type="radio" name="search-engine" value="baidu" />
+                <span class="options-option__box">百度搜索</span>
+              </label>
+              <label class="options-option">
+                <input type="radio" name="search-engine" value="custom" />
+                <input class="options-option__input" id="search-custom-template" type="text" placeholder="请输入自定义搜索编码" />
+              </label>
             </div>
           </section>
 
-          <section class="options-section">
-            <div class="options-section__row">
-              <h3 class="options-section__label">显示方式</h3>
-              <div class="options-section__content">
-                <label class="options-option">
-                  <input type="radio" name="display-mode" value="docked" checked />
-                  <span class="options-option__box">默认</span>
-                </label>
-                <label class="options-option">
-                  <input type="radio" name="display-mode" value="floating" />
-                  <span class="options-option__box">竖向悬浮</span>
-                </label>
-              </div>
+          <section class="options-section options-section--stacked">
+            <h3 class="options-section__title">显示方式</h3>
+            <p class="options-section__description">默认使用 Edge 原生侧边栏；竖向悬浮会在普通网页右侧显示快捷图标栏。</p>
+            <div class="options-section__content">
+              <label class="options-option">
+                <input type="radio" name="display-mode" value="docked" checked />
+                <span class="options-option__box">默认</span>
+              </label>
+              <label class="options-option">
+                <input type="radio" name="display-mode" value="floating" />
+                <span class="options-option__box">竖向悬浮</span>
+              </label>
             </div>
           </section>
         </div>
 
         <div class="options-panel" data-panel="icon" hidden>
-          <section class="options-section">
-            <div class="options-section__row">
-              <h3 class="options-section__label options-section__label--wide">请选择边栏图标</h3>
-              <div class="options-section__content options-section__content--icon">
+          <section class="options-section options-section--stacked">
+            <h3 class="options-section__title">边栏图标</h3>
+            <p class="options-section__description">选择浏览器工具栏上显示的边栏图标，也可以自定义颜色或上传图片。</p>
+            <div class="options-section__content options-section__content--icon">
                 <div class="options-icon-option">
                   <input type="radio" name="icon-theme" value="light" checked />
                   <span class="options-icon-option__box options-icon-option__box--light">
@@ -192,17 +188,15 @@
                   </span>
                 </div>
                 <input type="file" id="icon-theme-custom-file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden />
-              </div>
             </div>
           </section>
         </div>
 
         <div class="options-panel" data-panel="bookmark" hidden>
-          <section class="options-section">
-            <div class="options-section__row options-section__row--bookmark">
-              <h3 class="options-section__label options-section__label--bookmark">快捷访问</h3>
-              <div class="bookmark-list" id="bookmark-list" aria-live="polite"></div>
-            </div>
+          <section class="options-section options-section--stacked">
+            <h3 class="options-section__title">快捷访问</h3>
+            <p class="options-section__description">管理快捷访问的标题、网址、图标和顺序，也可以移除不再使用的主页快捷方式。</p>
+            <div class="bookmark-list" id="bookmark-list" aria-live="polite"></div>
           </section>
         </div>
         <div class="options-panel" data-panel="backup" hidden>

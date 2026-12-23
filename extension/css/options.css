@@ -133,6 +133,33 @@ body {
   margin-bottom: 10px;
 }
 
+.options-section--stacked {
+  padding: 12px 0;
+}
+
+.options-section__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #000000;
+}
+
+.options-section__description {
+  max-width: 640px;
+  margin-top: 10px;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.options-section--stacked .options-section__content {
+  margin-top: 20px;
+}
+
+.options-section--stacked .bookmark-list {
+  margin-top: 20px;
+}
+
 .options-section__row {
   display: flex;
   gap: 30px;
