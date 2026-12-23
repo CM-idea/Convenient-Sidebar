@@ -528,11 +528,11 @@ function startGridPointerDrag(event, shortcut, card) {
     shortcut,
     startX: event.clientX,
     startY: event.clientY,
-    startCenter: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
     initialOrder: [...shortcutsGrid.querySelectorAll('.shortcut-item[data-shortcut-id]')]
       .map((el) => el.dataset.shortcutId),
     moved: false,
     ghost: null,
+    lastReorderAt: 0,
     onMove: null,
     onUp: null,
   };
@@ -566,14 +566,18 @@ function startGridPointerDrag(event, shortcut, card) {
         target.classList.contains('shortcut-item--drag-ghost')) return;
 
     const targetRect = target.getBoundingClientRect();
-    const targetCenter = {
-      x: targetRect.left + targetRect.width / 2,
-      y: targetRect.top + targetRect.height / 2,
-    };
-    const dirX = targetCenter.x - state.startCenter.x;
-    const dirY = targetCenter.y - state.startCenter.y;
-    const after = (moveEvent.clientX - targetCenter.x) * dirX +
-      (moveEvent.clientY - targetCenter.y) * dirY > 0;
+    if (state.lastReorderAt && performance.now() - state.lastReorderAt < 150) return;
+    const horizontal = Math.abs(dx) >= Math.abs(dy);
+    let after;
+    if (horizontal) {
+      after = dx > 0
+        ? moveEvent.clientX > targetRect.left + targetRect.width * 0.68
+        : moveEvent.clientX < targetRect.left + targetRect.width * 0.32;
+    } else {
+      after = dy > 0
+        ? moveEvent.clientY > targetRect.top + targetRect.height * 0.68
+        : moveEvent.clientY < targetRect.top + targetRect.height * 0.32;
+    }
     if (after ? card.previousElementSibling === target : card.nextElementSibling === target) return;
 
     const beforeRects = new Map(
@@ -581,6 +585,7 @@ function startGridPointerDrag(event, shortcut, card) {
         .map((el) => [el, el.getBoundingClientRect()])
     );
     shortcutsGrid.insertBefore(card, after ? target.nextSibling : target);
+    state.lastReorderAt = performance.now();
     if (typeof Element.prototype.animate === 'function') {
       for (const [el, beforeRect] of beforeRects) {
         const afterRect = el.getBoundingClientRect();
