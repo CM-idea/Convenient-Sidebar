@@ -279,19 +279,47 @@ body {
   justify-content: center;
 }
 
-.home-actions__float {
-  flex-shrink: 0;
-  padding: 7px 12px;
-  border: 0;
-  border-radius: 12px;
-  background: #eff6ff;
-  color: #1466b8;
-  font-size: 12px;
+.shortcut-item--float {
   cursor: pointer;
 }
 
-.home-actions__float:hover { background: #dbeafe; }
-.home-actions__float:disabled { opacity: .55; cursor: wait; }
+.shortcut-item--float:active {
+  transform: scale(0.94);
+}
+
+.shortcut-item--float:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.shortcut-item__icon--float {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #697584;
+}
+
+.shortcut-item__icon--float::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  background-color: currentColor;
+  -webkit-mask: url("../icons/layout.svg") center / contain no-repeat;
+  mask: url("../icons/layout.svg") center / contain no-repeat;
+}
+
+.shortcut-item--float:hover .shortcut-item__icon--float {
+  background: #eaf2ff;
+  color: #1d4ed8;
+}
+
+.shortcut-item--float:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
 body.floating-view #float-mode-button { display: none; }
 
 .search-area {
