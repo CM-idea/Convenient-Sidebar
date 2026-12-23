@@ -597,6 +597,15 @@ body {
   cursor: default;
 }
 
+.search-engine-row--hidden .bookmark-row__main {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.search-engine-row--hidden .bookmark-row__drag {
+  visibility: hidden;
+}
+
 .search-engine-row .bookmark-row__remove:disabled,
 .search-engine-row .bookmark-row__add:disabled {
   opacity: 0.4;

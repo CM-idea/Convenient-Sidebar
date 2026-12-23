@@ -330,6 +330,7 @@ body.floating-view #float-mode-button { display: none; }
 
 .search-engine-button svg { width: 10px; height: 10px; }
 .search-engine-button:focus-visible { outline: 2px solid #2563eb; border-radius: 14px; }
+.search-engine-button:disabled { opacity: .45; cursor: default; }
 
 .search-engine-badge {
   display: inline-grid;

@@ -70,13 +70,18 @@ function fillSearchEngineBadge(badge, engine) {
 }
 
 function renderSearchEngine(settings) {
-  const engines = SidebarSearchEngines.getSearchEngines(settings);
+  const engines = SidebarSearchEngines.getVisibleSearchEngines(settings);
   const active = SidebarSearchEngines.getActiveSearchEngine(settings) || engines[0];
   const activeId = active?.id || '';
 
   fillSearchEngineBadge(searchEngineBadge, active);
   searchEngineButton.title = `当前：${active?.name || '搜索引擎'}，点击切换`;
   searchEngineButton.setAttribute('aria-label', searchEngineButton.title);
+  searchEngineButton.disabled = engines.length === 0;
+  if (engines.length === 0) {
+    searchEngineMenu.hidden = true;
+    searchEngineButton.setAttribute('aria-expanded', 'false');
+  }
 
   searchEngineMenu.innerHTML = '';
   engines.forEach((engine) => {

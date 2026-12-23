@@ -31,9 +31,10 @@ const SidebarBackup = {
     const string = (key) => typeof source[key] === 'string' ? source[key] : defaults[key];
     const oneOf = (key, choices) => choices.includes(source[key]) ? source[key] : defaults[key];
     const searchEngines = SidebarSearchEngines.getSearchEngines(source);
-    const searchEngine = searchEngines.some((engine) => engine.id === source.searchEngine)
+    const visibleSearchEngines = searchEngines.filter((engine) => engine.hidden !== true);
+    const searchEngine = visibleSearchEngines.some((engine) => engine.id === source.searchEngine)
       ? source.searchEngine
-      : searchEngines[0]?.id || 'google';
+      : visibleSearchEngines[0]?.id || '';
     const settings = {
       startupPage: oneOf('startupPage', ['quickAccess', 'custom']),
       startupCustomUrl: string('startupCustomUrl'),

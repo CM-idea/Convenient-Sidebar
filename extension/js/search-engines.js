@@ -77,6 +77,7 @@
         name,
         icon: normalizeIcon(item.icon) || Array.from(name)[0] || '⌕',
         urlTemplate,
+        ...(item.hidden === true ? { hidden: true } : {}),
       });
     }
 
@@ -85,7 +86,11 @@
 
   function getSearchEngines(settings) {
     const saved = normalizeSearchEngines(settings?.searchEngines);
-    if (saved.length) return saved;
+    if (saved.length) {
+      const savedIds = new Set(saved.map((engine) => engine.id));
+      const missingDefaults = cloneDefaults().filter((engine) => !savedIds.has(engine.id));
+      return missingDefaults.length ? [...saved, ...missingDefaults] : saved;
+    }
 
     const engines = cloneDefaults();
     const legacyTemplate = normalizeTemplate(settings?.searchCustomTemplate);
@@ -101,8 +106,12 @@
   }
 
   function getActiveSearchEngine(settings) {
-    const engines = getSearchEngines(settings);
+    const engines = getVisibleSearchEngines(settings);
     return engines.find((engine) => engine.id === settings?.searchEngine) || engines[0] || null;
+  }
+
+  function getVisibleSearchEngines(settings) {
+    return getSearchEngines(settings).filter((engine) => engine.hidden !== true);
   }
 
   function buildSearchUrl(query, settings) {
@@ -124,6 +133,7 @@
     normalizeIcon,
     normalizeSearchEngines,
     getSearchEngines,
+    getVisibleSearchEngines,
     getActiveSearchEngine,
     buildSearchUrl,
     getEngineIconUrl,

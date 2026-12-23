@@ -28,6 +28,7 @@ A Chrome / Edge browser side panel extension that provides quick access shortcut
 ### Search Engine
 - Search settings is its own tab and uses the same manageable list style as quick access
 - Each row has an index, icon, name, and URL; drag to reorder, or add, remove, and edit entries. `%s` in the URL is replaced with the search term
+- The default Google, Bing, and Baidu engines behave like the home shortcut: removal leaves a greyed row whose delete button becomes + to restore it
 - Row numbers are display-only; the sidebar search box switches between configured engines
 
 ### Load Mode

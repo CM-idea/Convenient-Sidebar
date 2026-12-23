@@ -499,7 +499,7 @@ function isSearchEngineRowValid(row) {
 
 function applySearchEngineSettings(settings) {
   searchEngineRows = SidebarSearchEngines.getSearchEngines(settings).map((engine) => ({ ...engine }));
-  activeSearchEngineId = SidebarSearchEngines.getActiveSearchEngine(settings)?.id || searchEngineRows[0]?.id || '';
+  activeSearchEngineId = SidebarSearchEngines.getActiveSearchEngine(settings)?.id || '';
   renderSearchEngineList();
 }
 
@@ -508,8 +508,9 @@ async function persistSearchEngineRows() {
   if (!engines.length) return false;
 
   const settings = await loadSettings();
-  if (!engines.some((engine) => engine.id === activeSearchEngineId)) {
-    activeSearchEngineId = engines[0].id;
+  const visibleEngines = engines.filter((engine) => engine.hidden !== true);
+  if (!visibleEngines.some((engine) => engine.id === activeSearchEngineId)) {
+    activeSearchEngineId = visibleEngines[0]?.id || '';
   }
   settings.searchEngines = engines.map((engine) => ({ ...engine }));
   settings.searchEngine = activeSearchEngineId;
@@ -553,15 +554,19 @@ function renderSearchEngineList() {
   if (!searchEngineListEl) return;
   searchEngineListEl.innerHTML = '';
 
+  let activeRowNumber = 0;
   searchEngineRows.forEach((engine, index) => {
+    const isHidden = engine.hidden === true;
+    if (!isHidden) activeRowNumber += 1;
     const rowEl = document.createElement('div');
     rowEl.className = 'bookmark-row search-engine-row';
     rowEl.classList.toggle('search-engine-row--invalid', !isSearchEngineRowValid(engine));
+    rowEl.classList.toggle('search-engine-row--hidden', isHidden);
     rowEl.dataset.index = String(index);
 
     const mainEl = document.createElement('div');
     mainEl.className = 'bookmark-row__main search-engine-row__main';
-    mainEl.draggable = true;
+    mainEl.draggable = !isHidden;
 
     let canDragRow = false;
     mainEl.addEventListener('mousedown', (event) => {
@@ -572,7 +577,7 @@ function renderSearchEngineList() {
 
     const indexEl = document.createElement('span');
     indexEl.className = 'bookmark-row__index search-engine-row__index';
-    indexEl.textContent = String(index + 1);
+    indexEl.textContent = isHidden ? '' : String(activeRowNumber);
 
     const iconEl = document.createElement('div');
     iconEl.className = 'bookmark-row__icon search-engine-row__icon';
@@ -605,6 +610,7 @@ function renderSearchEngineList() {
     titleInput.type = 'text';
     titleInput.placeholder = '请输入名字';
     titleInput.value = engine.name;
+    titleInput.disabled = isHidden;
     titleInput.setAttribute('aria-label', `搜索引擎 ${index + 1} 名字`);
     titleInput.addEventListener('mousedown', () => { canDragRow = false; });
     titleInput.addEventListener('input', () => {
@@ -622,6 +628,7 @@ function renderSearchEngineList() {
     urlInput.type = 'text';
     urlInput.placeholder = '请输入搜索网址，%s 代表搜索词';
     urlInput.value = engine.urlTemplate;
+    urlInput.disabled = isHidden;
     urlInput.setAttribute('aria-label', `搜索引擎 ${index + 1} 网址`);
     urlInput.addEventListener('mousedown', () => { canDragRow = false; });
     urlInput.addEventListener('input', () => {
@@ -634,6 +641,7 @@ function renderSearchEngineList() {
     const dragBtn = document.createElement('button');
     dragBtn.className = 'bookmark-row__drag';
     dragBtn.type = 'button';
+    dragBtn.disabled = isHidden;
     dragBtn.setAttribute('aria-label', '拖拽排序');
     dragBtn.innerHTML = DRAG_ICON_SVG;
 
@@ -650,20 +658,27 @@ function renderSearchEngineList() {
     actionsEl.className = 'bookmark-row__actions';
 
     const removeBtn = document.createElement('button');
-    removeBtn.className = 'bookmark-row__remove';
     removeBtn.type = 'button';
-    removeBtn.title = searchEngineRows.length <= 1 ? '至少保留一个搜索引擎' : '删除搜索引擎';
-    removeBtn.setAttribute('aria-label', removeBtn.title);
-    removeBtn.innerHTML = CLOSE_ICON_SVG;
-    removeBtn.disabled = searchEngineRows.length <= 1;
-    removeBtn.addEventListener('click', async () => {
-      if (searchEngineRows.length <= 1) return;
-      searchEngineRows.splice(index, 1);
-      if (activeSearchEngineId === engine.id) {
-        activeSearchEngineId = searchEngineRows[0]?.id || '';
-      }
-      if (await persistSearchEngineRows()) renderSearchEngineList();
-    });
+    const isDefaultEngine = ['google', 'bing', 'baidu'].includes(engine.id);
+    if (isDefaultEngine) {
+      removeBtn.className = isHidden ? 'bookmark-row__add bookmark-row__restore' : 'bookmark-row__remove';
+      removeBtn.title = isHidden ? '恢复搜索引擎' : '移除搜索引擎';
+      removeBtn.setAttribute('aria-label', removeBtn.title);
+      removeBtn.innerHTML = isHidden ? PLUS_ICON_SVG : CLOSE_ICON_SVG;
+      removeBtn.addEventListener('click', async () => {
+        engine.hidden = engine.hidden !== true;
+        if (await persistSearchEngineRows()) renderSearchEngineList();
+      });
+    } else {
+      removeBtn.className = 'bookmark-row__remove';
+      removeBtn.title = '删除搜索引擎';
+      removeBtn.setAttribute('aria-label', removeBtn.title);
+      removeBtn.innerHTML = CLOSE_ICON_SVG;
+      removeBtn.addEventListener('click', async () => {
+        searchEngineRows.splice(index, 1);
+        if (await persistSearchEngineRows()) renderSearchEngineList();
+      });
+    }
     actionsEl.appendChild(removeBtn);
 
     if (index === searchEngineRows.length - 1) {
@@ -788,9 +803,10 @@ async function collectSettingsFromForm() {
   const currentSettings = await loadSettings();
   const toolbarSlotCount = readToolbarSlotCountInput();
   const engines = SidebarSearchEngines.normalizeSearchEngines(searchEngineRows);
-  const searchEngine = engines.some((engine) => engine.id === activeSearchEngineId)
+  const visibleEngines = engines.filter((engine) => engine.hidden !== true);
+  const searchEngine = visibleEngines.some((engine) => engine.id === activeSearchEngineId)
     ? activeSearchEngineId
-    : engines[0]?.id || currentSettings.searchEngine || 'google';
+    : visibleEngines[0]?.id || '';
 
   return {
     startupPage,
