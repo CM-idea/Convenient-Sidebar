@@ -234,6 +234,15 @@ function resolveSidebarUserAgent(requestMobile = false) {
   return `Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Mobile Safari/537.36`;
 }
 
+async function syncFloatingCookies(url) {
+  if (!floatingView) return;
+  try {
+    await chrome.runtime.sendMessage({ type: 'SYNC_FLOATING_COOKIES', url, onlyMissing: true });
+  } catch (error) {
+    console.warn('[便捷边栏] 无法同步悬浮窗口的登录状态:', error);
+  }
+}
+
 async function getRequestMobileForUrl(url) {
   if (SidebarHome.isHomeUrl(url)) return false;
 
@@ -285,6 +294,9 @@ async function loadUrlInSidebarFrame(url, requestMobile = false) {
   const target = normalizeUrl(url);
   frameLoadGeneration += 1;
   const generation = frameLoadGeneration;
+
+  await syncFloatingCookies(target);
+  if (generation !== frameLoadGeneration) return;
 
   homeView.hidden = true;
   pageView.hidden = false;
@@ -1230,8 +1242,12 @@ async function init() {
   applyToolbarIcon(currentSettings).catch(() => {});
 
   const floatingParams = floatingView ? new URLSearchParams(location.search) : null;
-  const railShortcut = floatingParams?.get('rail') || null;
-  const floatingUrl = floatingParams?.get('url') || '';
+  const dockIntent = floatingView ? null : await consumeDockIntent();
+  const railShortcut = floatingParams?.get('rail') || dockIntent?.shortcutId || '';
+  const floatingUrl = floatingParams?.get('url') || dockIntent?.pageUrl || '';
+  const floatingMobile = floatingView
+    ? floatingParams?.get('mobile') === '1'
+    : dockIntent?.pageMobile === true;
   if (railShortcut === '__add__') {
     showQuickAccessHome();
     await openModal(null, await getCurrentTab());
@@ -1243,15 +1259,15 @@ async function init() {
       try {
         await loadUrlInSidebarFrame(selected.url, Boolean(selected.requestMobile));
       } catch (error) {
-        console.warn('[便捷边栏] 悬浮窗口无法加载快捷访问:', error);
+        console.warn('[便捷边栏] 无法加载快捷访问:', error);
         showQuickAccessHome();
       }
     }
   } else if (floatingUrl) {
     try {
-      await loadUrlInSidebarFrame(floatingUrl, floatingParams?.get('mobile') === '1');
+      await loadUrlInSidebarFrame(floatingUrl, floatingMobile);
     } catch (error) {
-      console.warn('[便捷边栏] 悬浮窗口无法加载当前页面:', error);
+      console.warn('[便捷边栏] 无法加载当前页面:', error);
       showQuickAccessHome();
     }
   } else {
@@ -1336,6 +1352,27 @@ function getCurrentEmbeddedPageContext() {
     pageTitle,
     pageMobile: Boolean(match?.requestMobile),
   };
+}
+
+async function consumeDockIntent() {
+  try {
+    const window = await chrome.windows.getCurrent();
+    if (window?.id == null) return null;
+    const key = `sidebarDockIntent:${window.id}`;
+    let intent = (await chrome.storage.session.get(key))[key];
+    if (!intent) return null;
+    const deadline = Date.now() + 8000;
+    while (intent && !intent.ready && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      intent = (await chrome.storage.session.get(key))[key];
+    }
+    await chrome.storage.session.remove(key).catch(() => {});
+    if (!intent || Date.now() - Number(intent.createdAt || 0) > 15000) return null;
+    return intent;
+  } catch (error) {
+    console.warn('[便捷边栏] 读取侧栏恢复信息失败:', error);
+    return null;
+  }
 }
 
 document.getElementById('float-mode-button').addEventListener('click', async () => {

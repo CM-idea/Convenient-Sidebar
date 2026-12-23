@@ -1,7 +1,17 @@
 const DISPLAY_MODE_KEY = 'panelDisplayMode';
 const FLOATING_WINDOWS_KEY = 'floatingWindows';
+const DOCK_INTENT_PREFIX = 'sidebarDockIntent:';
 const FLOATING_UNSUPPORTED_MESSAGE =
   '当前页面受浏览器安全策略保护，竖向悬浮模式不可用。请切换至普通网页后重试。';
+
+function getPagePayload(message = {}) {
+  const payload = {};
+  if (typeof message.shortcutId === 'string' && message.shortcutId) payload.shortcutId = message.shortcutId;
+  if (typeof message.pageUrl === 'string' && /^https?:\/\//i.test(message.pageUrl)) payload.pageUrl = message.pageUrl;
+  if (typeof message.pageTitle === 'string' && message.pageTitle) payload.pageTitle = message.pageTitle;
+  if (message.pageMobile === true) payload.pageMobile = true;
+  return payload;
+}
 
 async function getFloatingWindows() {
   return (await chrome.storage.session.get(FLOATING_WINDOWS_KEY))[FLOATING_WINDOWS_KEY] || {};
@@ -69,11 +79,14 @@ function showFloatingError(error) {
 async function switchFromSidePanel(sendResponse, message = {}) {
   try {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    const payload = {};
-    if (typeof message.shortcutId === 'string' && message.shortcutId) payload.shortcutId = message.shortcutId;
-    if (typeof message.pageUrl === 'string' && /^https?:\/\//i.test(message.pageUrl)) payload.pageUrl = message.pageUrl;
-    if (typeof message.pageTitle === 'string' && message.pageTitle) payload.pageTitle = message.pageTitle;
-    if (message.pageMobile === true) payload.pageMobile = true;
+    const payload = getPagePayload(message);
+    if (payload.pageUrl) {
+      try {
+        await SidebarCookieBridge.toFloating(payload.pageUrl, tab, false);
+      } catch (error) {
+        console.warn('[便捷边栏] 无法将登录状态同步到悬浮窗口:', error);
+      }
+    }
     const result = await tellFloatingTab(tab, 'FLOATING_OPEN', payload);
     if (!result?.ok) throw new Error(result?.error || '无法显示悬浮窗口');
     await updateFloatingWindow(tab.windowId, true);
@@ -159,18 +172,53 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     switchFromSidePanel(sendResponse, message);
     return true;
   }
+  if (message?.type === 'SYNC_FLOATING_COOKIES' && sender.tab) {
+    SidebarCookieBridge.toFloating(String(message.url || ''), sender.tab, message.onlyMissing !== false)
+      .then((copied) => sendResponse({ ok: true, copied }))
+      .catch((error) => sendResponse({ ok: false, copied: 0, error: error?.message || String(error) }));
+    return true;
+  }
   if (message?.type === 'FLOATING_DISMISS' && sender.tab) {
     updateFloatingWindow(sender.tab.windowId, false).then(() => sendResponse({ ok: true }))
       .catch((error) => sendResponse({ ok: false, error: String(error) }));
     return true;
   }
   if (message?.type === 'FLOATING_DOCK' && sender.tab) {
+    const tab = sender.tab;
+    const payload = getPagePayload(message);
+    const hasContext = Object.keys(payload).length > 0;
+    const intentKey = `${DOCK_INTENT_PREFIX}${tab.windowId}`;
+    const intentId = crypto.randomUUID();
+    const intentWrite = hasContext
+      ? chrome.storage.session.set({
+          [intentKey]: { ...payload, id: intentId, createdAt: Date.now(), ready: !payload.pageUrl },
+        })
+      : Promise.resolve();
+    const preparation = (async () => {
+      if (!hasContext) return;
+      try {
+        await intentWrite;
+        if (payload.pageUrl) {
+          await SidebarCookieBridge.toNative(payload.pageUrl, tab);
+        }
+        const stored = (await chrome.storage.session.get(intentKey))[intentKey];
+        if (stored?.id === intentId) {
+          await chrome.storage.session.set({ [intentKey]: { ...stored, ready: true } });
+        }
+      } catch (error) {
+        console.warn('[便捷边栏] 无法恢复原侧边栏的登录状态:', error);
+      }
+    })();
     // Call open immediately in the click event's message chain to preserve user activation.
-    chrome.sidePanel.open({ tabId: sender.tab.id }).then(async () => {
+    chrome.sidePanel.open({ tabId: tab.id }).then(async () => {
+      await preparation;
       await setDisplayMode('docked');
-      await updateFloatingWindow(sender.tab.windowId, false);
+      await updateFloatingWindow(tab.windowId, false);
       sendResponse({ ok: true });
-    }).catch((error) => sendResponse({ ok: false, error: String(error) }));
+    }).catch(async (error) => {
+      if (hasContext) await chrome.storage.session.remove(intentKey).catch(() => {});
+      sendResponse({ ok: false, error: error?.message || String(error) });
+    });
     return true;
   }
 });

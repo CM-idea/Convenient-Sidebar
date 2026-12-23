@@ -43,6 +43,7 @@
     "sidePanel",
     "activeTab",
     "storage",
+    "cookies",
     "alarms",
     "scripting",
     "declarativeNetRequestWithHostAccess"

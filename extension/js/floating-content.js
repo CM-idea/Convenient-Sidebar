@@ -7,6 +7,7 @@ if (!globalThis.__convenientSidebarFloating) {
   let host, rail, panel, frame, titleElement;
   let width = 420;
   let selectedId = null;
+  let selectedPage = null;
   let shortcuts = [];
   let originalPageStyle = null;
   let pageObserver = null;
@@ -31,6 +32,7 @@ if (!globalThis.__convenientSidebarFloating) {
   }
   function hidePanel() {
     selectedId = null;
+    selectedPage = null;
     frame?.removeAttribute('src');
     if (panel) panel.hidden = true;
     resizeHost();
@@ -40,6 +42,7 @@ if (!globalThis.__convenientSidebarFloating) {
     host?.remove();
     host = rail = panel = frame = null;
     selectedId = null;
+    selectedPage = null;
     restorePageSpace();
   }
 
@@ -126,6 +129,7 @@ if (!globalThis.__convenientSidebarFloating) {
       !shortcuts.some((item) => item.id === id))) return;
     if (selectedId === id) { hidePanel(); return; }
     selectedId = id;
+    selectedPage = null;
     updatePanelTitle(id);
     panel.hidden = false;
     resizeHost();
@@ -146,13 +150,35 @@ if (!globalThis.__convenientSidebarFloating) {
     selectedId = FLOATING_PAGE_ID;
     let fallbackTitle = '便捷边栏';
     try { fallbackTitle = new URL(url).hostname || fallbackTitle; } catch {}
-    setPanelTitle(title || fallbackTitle);
+    const label = title || fallbackTitle;
+    setPanelTitle(label);
+    selectedPage = { url, title: label, requestMobile: Boolean(requestMobile) };
     panel.hidden = false;
     resizeHost();
     markSelected();
     const params = new URLSearchParams({ floating: '1', url });
     if (requestMobile) params.set('mobile', '1');
     frame.src = chrome.runtime.getURL(`sidepanel.html?${params.toString()}`);
+  }
+  function getDockTargetContext() {
+    if (!selectedId) return {};
+    if (selectedId === FLOATING_PAGE_ID) {
+      if (!selectedPage) return {};
+      return {
+        pageUrl: selectedPage.url,
+        pageTitle: selectedPage.title,
+        pageMobile: selectedPage.requestMobile,
+      };
+    }
+    if (selectedId === '__add__') return { shortcutId: '__add__' };
+    const shortcut = shortcuts.find((item) => item.id === selectedId);
+    if (!shortcut) return {};
+    return {
+      shortcutId: shortcut.id,
+      ...(isHome(shortcut) ? {} : { pageUrl: shortcut.url }),
+      pageTitle: shortcut.title,
+      pageMobile: Boolean(shortcut.requestMobile),
+    };
   }
   function button(label, title, onClick, className = 'rail-button') {
     const el = document.createElement('button');
@@ -269,7 +295,7 @@ if (!globalThis.__convenientSidebarFloating) {
     title.textContent = '便捷边栏';
     titleElement = title;
     const dockToNative = () => {
-      chrome.runtime.sendMessage({ type: 'FLOATING_DOCK' }, (reply) => {
+      chrome.runtime.sendMessage({ type: 'FLOATING_DOCK', ...getDockTargetContext() }, (reply) => {
         if (chrome.runtime.lastError || !reply?.ok) console.warn('[便捷边栏] 停靠失败', chrome.runtime.lastError || reply?.error);
       });
     };

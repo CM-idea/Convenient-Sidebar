@@ -22,7 +22,7 @@
 ## Features
 
 - **Quick access**: Manage favorite sites across the grid and top toolbar, with drag-and-drop ordering, custom icons, adjust mode, and overflow shortcuts. Built-in AI and translation shortcuts are included on first run.
-- **In-sidebar browsing**: Open pages directly in the sidebar with optional mobile user-agent emulation, iframe compatibility handling, or choose to open them in new tabs.
+- **In-sidebar browsing**: Open pages directly in the sidebar with optional mobile user-agent emulation, iframe compatibility handling, or choose to open them in new tabs. Site login sessions stay in sync between the docked sidebar and floating panel.
 - **Search engines**: Manage Google, Bing, Baidu, and custom search engines in a dedicated list, with reordering, add/remove, and restore support.
 - **Floating rail**: Show a shortcut rail on the right side of supported pages and open full-height floating panels that can be resized, keep the current page, and switch back to the native sidebar.
 - **Personalization**: Pick light, dark, blue, custom color, or a custom image icon; the choice also applies to extension page tab icons.
@@ -80,6 +80,7 @@ convenient-sidebar/
 - **declarativeNetRequest** — Declarative network request modification (User-Agent, security header removal)
 - **chrome.sidePanel** — Side panel API
 - **chrome.storage** — Local cache and cross-device configuration sync
+- **chrome.cookies** — Sync site cookie partitions between the native sidebar and floating panel
 - **Content Script (MAIN world)** — UA spoofing and cookie handling injected into iframes
 
 ## Contributors

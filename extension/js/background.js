@@ -1,4 +1,4 @@
-importScripts('sync-storage.js', 'icon-theme.js', 'embed-rules.js', 'floating-background.js');
+importScripts('sync-storage.js', 'icon-theme.js', 'embed-rules.js', 'cookie-bridge.js', 'floating-background.js');
 
 startSidebarConfigSync();
 initFloatingPanelBehavior();
