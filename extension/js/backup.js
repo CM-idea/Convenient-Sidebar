@@ -30,12 +30,17 @@ const SidebarBackup = {
     const source = data.settings;
     const string = (key) => typeof source[key] === 'string' ? source[key] : defaults[key];
     const oneOf = (key, choices) => choices.includes(source[key]) ? source[key] : defaults[key];
+    const searchEngines = SidebarSearchEngines.getSearchEngines(source);
+    const searchEngine = searchEngines.some((engine) => engine.id === source.searchEngine)
+      ? source.searchEngine
+      : searchEngines[0]?.id || 'google';
     const settings = {
       startupPage: oneOf('startupPage', ['quickAccess', 'custom']),
       startupCustomUrl: string('startupCustomUrl'),
       loadMode: oneOf('loadMode', ['sidebar', 'browser']),
-      searchEngine: oneOf('searchEngine', ['google', 'bing', 'baidu', 'custom']),
+      searchEngine,
       searchCustomTemplate: string('searchCustomTemplate'),
+      searchEngines,
       toolbarSlotCount: Number.isInteger(source.toolbarSlotCount) &&
         source.toolbarSlotCount >= 1 && source.toolbarSlotCount <= 7
         ? source.toolbarSlotCount

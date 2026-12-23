@@ -11,6 +11,7 @@ const DEFAULT_SETTINGS = {
   loadMode: 'sidebar',
   searchEngine: 'google',
   searchCustomTemplate: '',
+  searchEngines: [],
   toolbarSlotCount: 7,
   iconTheme: 'light',
   iconCustomUrl: '',
@@ -20,7 +21,7 @@ const DEFAULT_SETTINGS = {
 const settingsNavItems = document.querySelectorAll('.options-nav__item');
 const settingsPanels = document.querySelectorAll('.options-panel');
 const startupCustomUrlInput = document.getElementById('startup-custom-url');
-const searchCustomTemplateInput = document.getElementById('search-custom-template');
+const searchEngineListEl = document.getElementById('search-engine-list');
 const toolbarSlotCountInput = document.getElementById('toolbar-slot-count');
 const bookmarkListEl = document.getElementById('bookmark-list');
 const bookmarkModalOverlay = document.getElementById('bookmark-edit-modal');
@@ -46,6 +47,10 @@ const syncStatus = document.getElementById('sync-status');
 let customColorSaveTimer = 0;
 let iconThemeApplyToken = 0;
 let toolbarSlotSaveTimer = 0;
+let searchEngineRows = [];
+let activeSearchEngineId = '';
+let searchEngineDragIndex = null;
+let searchEngineSaveTimer = 0;
 
 function showSyncStatus(status) {
   if (!syncStatus) return;
@@ -483,6 +488,239 @@ function readToolbarSlotCountInput() {
   return Number.isInteger(count) && count >= 1 && count <= TOOLBAR_SLOT_COUNT ? count : null;
 }
 
+function getSearchEngineBadgeClass(id) {
+  return `search-engine-badge search-engine-badge--${['google', 'bing', 'baidu'].includes(id) ? id : 'custom'}`;
+}
+
+function isSearchEngineRowValid(row) {
+  return Boolean(String(row?.name || '').trim()) &&
+    Boolean(SidebarSearchEngines.normalizeTemplate(row?.urlTemplate));
+}
+
+function applySearchEngineSettings(settings) {
+  searchEngineRows = SidebarSearchEngines.getSearchEngines(settings).map((engine) => ({ ...engine }));
+  activeSearchEngineId = SidebarSearchEngines.getActiveSearchEngine(settings)?.id || searchEngineRows[0]?.id || '';
+  renderSearchEngineList();
+}
+
+async function persistSearchEngineRows() {
+  const engines = SidebarSearchEngines.normalizeSearchEngines(searchEngineRows);
+  if (!engines.length) return false;
+
+  const settings = await loadSettings();
+  if (!engines.some((engine) => engine.id === activeSearchEngineId)) {
+    activeSearchEngineId = engines[0].id;
+  }
+  settings.searchEngines = engines.map((engine) => ({ ...engine }));
+  settings.searchEngine = activeSearchEngineId;
+  await saveSettings(settings);
+  return true;
+}
+
+function scheduleSearchEngineSave() {
+  clearTimeout(searchEngineSaveTimer);
+  searchEngineSaveTimer = setTimeout(() => {
+    searchEngineSaveTimer = 0;
+    void persistSearchEngineRows();
+  }, 300);
+}
+
+function createSearchEngineAddButton() {
+  const addBtn = document.createElement('button');
+  addBtn.className = 'bookmark-row__add';
+  addBtn.type = 'button';
+  addBtn.title = '添加搜索引擎';
+  addBtn.setAttribute('aria-label', '添加搜索引擎');
+  addBtn.innerHTML = PLUS_ICON_SVG;
+  addBtn.disabled = searchEngineRows.length >= SidebarSearchEngines.MAX_SEARCH_ENGINES;
+  addBtn.addEventListener('click', () => {
+    if (searchEngineRows.length >= SidebarSearchEngines.MAX_SEARCH_ENGINES) return;
+    let id = `search-${Date.now()}`;
+    let suffix = 1;
+    while (searchEngineRows.some((engine) => engine.id === id)) {
+      id = `search-${Date.now()}-${suffix++}`;
+    }
+    searchEngineRows.push({ id, name: '', icon: '⌕', urlTemplate: '' });
+    renderSearchEngineList();
+    searchEngineListEl
+      ?.querySelector(`.search-engine-row[data-index="${searchEngineRows.length - 1}"] .bookmark-row__title`)
+      ?.focus();
+  });
+  return addBtn;
+}
+
+function renderSearchEngineList() {
+  if (!searchEngineListEl) return;
+  searchEngineListEl.innerHTML = '';
+
+  searchEngineRows.forEach((engine, index) => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'bookmark-row search-engine-row';
+    rowEl.classList.toggle('search-engine-row--active', engine.id === activeSearchEngineId);
+    rowEl.classList.toggle('search-engine-row--invalid', !isSearchEngineRowValid(engine));
+    rowEl.dataset.index = String(index);
+
+    const mainEl = document.createElement('div');
+    mainEl.className = 'bookmark-row__main search-engine-row__main';
+    mainEl.draggable = true;
+
+    let canDragRow = false;
+    mainEl.addEventListener('mousedown', (event) => {
+      canDragRow = !event.target.closest(
+        'input, .bookmark-row__remove, .bookmark-row__add, .bookmark-row__icon'
+      );
+    });
+
+    const indexEl = document.createElement('button');
+    indexEl.type = 'button';
+    indexEl.className = 'bookmark-row__index search-engine-row__index';
+    indexEl.textContent = String(index + 1);
+    indexEl.title = engine.id === activeSearchEngineId ? '当前搜索引擎' : '设为当前搜索引擎';
+    indexEl.setAttribute('aria-label', indexEl.title);
+    indexEl.setAttribute('aria-pressed', String(engine.id === activeSearchEngineId));
+    indexEl.addEventListener('click', async (event) => {
+      event.stopPropagation();
+      if (engine.id === activeSearchEngineId) return;
+      activeSearchEngineId = engine.id;
+      await persistSearchEngineRows();
+      renderSearchEngineList();
+    });
+
+    const iconEl = document.createElement('div');
+    iconEl.className = 'bookmark-row__icon search-engine-row__icon';
+    iconEl.title = '点击修改图标';
+    const badge = document.createElement('span');
+    badge.className = getSearchEngineBadgeClass(engine.id);
+    badge.textContent = engine.icon || '⌕';
+    badge.setAttribute('aria-hidden', 'true');
+    iconEl.appendChild(badge);
+    iconEl.addEventListener('click', async (event) => {
+      event.stopPropagation();
+      const next = window.prompt('请输入图标文字（支持文字或 emoji）', engine.icon || '');
+      if (next === null) return;
+      engine.icon = SidebarSearchEngines.normalizeIcon(next) || Array.from(engine.name.trim())[0] || '⌕';
+      if (await persistSearchEngineRows()) renderSearchEngineList();
+    });
+
+    const titleInput = document.createElement('input');
+    titleInput.className = 'bookmark-row__title';
+    titleInput.type = 'text';
+    titleInput.placeholder = '请输入名字';
+    titleInput.value = engine.name;
+    titleInput.setAttribute('aria-label', `搜索引擎 ${index + 1} 名字`);
+    titleInput.addEventListener('mousedown', () => { canDragRow = false; });
+    titleInput.addEventListener('input', () => {
+      engine.name = titleInput.value;
+      const valid = isSearchEngineRowValid(engine);
+      rowEl.classList.toggle('search-engine-row--invalid', !valid);
+      if (valid) scheduleSearchEngineSave();
+    });
+
+    const urlWrap = document.createElement('div');
+    urlWrap.className = 'bookmark-row__url-wrap';
+
+    const urlInput = document.createElement('input');
+    urlInput.className = 'bookmark-row__url';
+    urlInput.type = 'text';
+    urlInput.placeholder = '请输入搜索网址，%s 代表搜索词';
+    urlInput.value = engine.urlTemplate;
+    urlInput.setAttribute('aria-label', `搜索引擎 ${index + 1} 网址`);
+    urlInput.addEventListener('mousedown', () => { canDragRow = false; });
+    urlInput.addEventListener('input', () => {
+      engine.urlTemplate = urlInput.value;
+      const valid = isSearchEngineRowValid(engine);
+      rowEl.classList.toggle('search-engine-row--invalid', !valid);
+      if (valid) scheduleSearchEngineSave();
+    });
+
+    const dragBtn = document.createElement('button');
+    dragBtn.className = 'bookmark-row__drag';
+    dragBtn.type = 'button';
+    dragBtn.setAttribute('aria-label', '拖拽排序');
+    dragBtn.innerHTML = DRAG_ICON_SVG;
+
+    urlWrap.appendChild(urlInput);
+    urlWrap.appendChild(dragBtn);
+
+    mainEl.appendChild(indexEl);
+    mainEl.appendChild(iconEl);
+    mainEl.appendChild(titleInput);
+    mainEl.appendChild(urlWrap);
+    rowEl.appendChild(mainEl);
+
+    const actionsEl = document.createElement('div');
+    actionsEl.className = 'bookmark-row__actions';
+
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'bookmark-row__remove';
+    removeBtn.type = 'button';
+    removeBtn.title = searchEngineRows.length <= 1 ? '至少保留一个搜索引擎' : '删除搜索引擎';
+    removeBtn.setAttribute('aria-label', removeBtn.title);
+    removeBtn.innerHTML = CLOSE_ICON_SVG;
+    removeBtn.disabled = searchEngineRows.length <= 1;
+    removeBtn.addEventListener('click', async () => {
+      if (searchEngineRows.length <= 1) return;
+      searchEngineRows.splice(index, 1);
+      if (activeSearchEngineId === engine.id) {
+        activeSearchEngineId = searchEngineRows[0]?.id || '';
+      }
+      if (await persistSearchEngineRows()) renderSearchEngineList();
+    });
+    actionsEl.appendChild(removeBtn);
+
+    if (index === searchEngineRows.length - 1) {
+      actionsEl.appendChild(createSearchEngineAddButton());
+    }
+    rowEl.appendChild(actionsEl);
+
+    mainEl.addEventListener('dragstart', (event) => {
+      if (!canDragRow || event.target.closest('input')) {
+        event.preventDefault();
+        return;
+      }
+      searchEngineDragIndex = index;
+      rowEl.classList.add('bookmark-row--dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(index));
+    });
+
+    mainEl.addEventListener('dragend', () => {
+      canDragRow = false;
+      searchEngineDragIndex = null;
+      rowEl.classList.remove('bookmark-row--dragging');
+      searchEngineListEl.querySelectorAll('.bookmark-row--drag-over').forEach((el) => {
+        el.classList.remove('bookmark-row--drag-over');
+      });
+    });
+
+    rowEl.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      if (searchEngineDragIndex !== null && searchEngineDragIndex !== index) {
+        rowEl.classList.add('bookmark-row--drag-over');
+      }
+    });
+
+    rowEl.addEventListener('dragleave', () => {
+      rowEl.classList.remove('bookmark-row--drag-over');
+    });
+
+    rowEl.addEventListener('drop', async (event) => {
+      event.preventDefault();
+      rowEl.classList.remove('bookmark-row--drag-over');
+      const fromIndex = searchEngineDragIndex ?? Number(event.dataTransfer.getData('text/plain'));
+      if (Number.isNaN(fromIndex) || fromIndex === index) return;
+      const [moved] = searchEngineRows.splice(fromIndex, 1);
+      searchEngineRows.splice(index, 0, moved);
+      searchEngineDragIndex = null;
+      renderSearchEngineList();
+      if (await persistSearchEngineRows()) renderSearchEngineList();
+    });
+
+    searchEngineListEl.appendChild(rowEl);
+  });
+}
+
 function applySettingsToForm(settings) {
   document.querySelectorAll('input[name="startup-page"]').forEach((input) => {
     input.checked = input.value === settings.startupPage;
@@ -493,10 +731,6 @@ function applySettingsToForm(settings) {
     input.checked = input.value === (settings.loadMode || 'sidebar');
   });
 
-  document.querySelectorAll('input[name="search-engine"]').forEach((input) => {
-    input.checked = input.value === settings.searchEngine;
-  });
-  searchCustomTemplateInput.value = settings.searchCustomTemplate || '';
   if (toolbarSlotCountInput) {
     toolbarSlotCountInput.value = String(normalizeToolbarSlotCount(settings.toolbarSlotCount));
   }
@@ -510,6 +744,7 @@ function applySettingsToForm(settings) {
   }
   updateCustomIconColorPreview(settings.iconCustomColor);
   updateCustomIconThemePreview(settings.iconCustomUrl || '');
+  applySearchEngineSettings(settings);
 }
 
 function applyDisplayModeToForm(mode) {
@@ -551,17 +786,21 @@ async function applyExtensionIconTheme(theme) {
 async function collectSettingsFromForm() {
   const startupPage = document.querySelector('input[name="startup-page"]:checked')?.value || 'quickAccess';
   const loadMode = document.querySelector('input[name="load-mode"]:checked')?.value || 'sidebar';
-  const searchEngine = document.querySelector('input[name="search-engine"]:checked')?.value || 'google';
   const iconTheme = document.querySelector('input[name="icon-theme"]:checked')?.value || 'light';
   const currentSettings = await loadSettings();
   const toolbarSlotCount = readToolbarSlotCountInput();
+  const engines = SidebarSearchEngines.normalizeSearchEngines(searchEngineRows);
+  const searchEngine = engines.some((engine) => engine.id === activeSearchEngineId)
+    ? activeSearchEngineId
+    : engines[0]?.id || currentSettings.searchEngine || 'google';
 
   return {
     startupPage,
     startupCustomUrl: startupCustomUrlInput.value.trim(),
     loadMode: loadMode === 'browser' ? 'browser' : 'sidebar',
     searchEngine,
-    searchCustomTemplate: searchCustomTemplateInput.value.trim(),
+    searchCustomTemplate: currentSettings.searchCustomTemplate || '',
+    searchEngines: engines,
     toolbarSlotCount: toolbarSlotCount ?? normalizeToolbarSlotCount(currentSettings.toolbarSlotCount),
     iconTheme,
     iconCustomUrl: currentSettings.iconCustomUrl || '',
@@ -596,7 +835,7 @@ settingsNavItems.forEach((item) => {
   });
 });
 
-document.querySelectorAll('input[name="startup-page"], input[name="load-mode"], input[name="search-engine"]').forEach((input) => {
+document.querySelectorAll('input[name="startup-page"], input[name="load-mode"]').forEach((input) => {
   input.addEventListener('change', persistSettingsFromForm);
 });
 
@@ -655,15 +894,6 @@ startupCustomUrlInput.addEventListener('change', () => {
   persistSettingsFromForm();
 });
 
-searchCustomTemplateInput.addEventListener('focus', () => {
-  document.querySelector('input[name="search-engine"][value="custom"]').checked = true;
-});
-
-searchCustomTemplateInput.addEventListener('change', () => {
-  document.querySelector('input[name="search-engine"][value="custom"]').checked = true;
-  persistSettingsFromForm();
-});
-
 loadSettings().then(async (settings) => {
   applySettingsToForm(settings);
   try {
@@ -677,7 +907,8 @@ chrome.storage.local.get('panelDisplayMode')
   .catch((error) => console.warn('读取显示方式失败:', error));
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes[SETTINGS_KEY] &&
-      !document.activeElement?.matches('input[type="text"], input[type="url"], input[type="number"]')) {
+      !document.activeElement?.matches('input[type="text"], input[type="url"], input[type="number"]') &&
+      !searchEngineListEl?.contains(document.activeElement)) {
     applySettingsToForm({ ...DEFAULT_SETTINGS, ...(changes[SETTINGS_KEY].newValue || {}) });
   }
   if (area === 'local' && changes.panelDisplayMode) {

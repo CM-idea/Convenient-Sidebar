@@ -12,12 +12,6 @@ const DEFAULT_SETTINGS = {
   toolbarSlotCount: 7,
 };
 
-const SEARCH_TEMPLATES = {
-  google: 'https://www.google.com/search?q=%s',
-  bing: 'https://www.bing.com/search?q=%s',
-  baidu: 'https://www.baidu.com/s?wd=%s',
-};
-
 const modalOverlay = document.getElementById('add-modal');
 const modalDialog = modalOverlay.querySelector('.modal');
 const modalCancel = document.getElementById('modal-cancel');
@@ -56,22 +50,34 @@ let deleteMode = false;
 let draggedShortcut = null;
 let suppressOpenUntil = 0;
 
-const SEARCH_ENGINES = {
-  google: { label: '谷歌搜索', glyph: 'G' },
-  bing: { label: '必应搜索', glyph: 'b' },
-  baidu: { label: '百度搜索', glyph: '度' },
-  custom: { label: '自定义搜索', glyph: '⌕' },
-};
+function searchEngineBadgeTone(id) {
+  return ['google', 'bing', 'baidu'].includes(id) ? id : 'custom';
+}
 
 function renderSearchEngine(settings) {
-  const engine = SEARCH_ENGINES[settings.searchEngine] ? settings.searchEngine : 'google';
-  searchEngineBadge.className = `search-engine-badge search-engine-badge--${engine}`;
-  searchEngineBadge.textContent = SEARCH_ENGINES[engine].glyph;
-  searchEngineButton.title = `当前：${SEARCH_ENGINES[engine].label}，点击切换`;
+  const engines = SidebarSearchEngines.getSearchEngines(settings);
+  const active = SidebarSearchEngines.getActiveSearchEngine(settings) || engines[0];
+  const activeId = active?.id || '';
+
+  searchEngineBadge.className = `search-engine-badge search-engine-badge--${searchEngineBadgeTone(activeId)}`;
+  searchEngineBadge.textContent = active?.icon || '?';
+  searchEngineButton.title = `当前：${active?.name || '搜索引擎'}，点击切换`;
   searchEngineButton.setAttribute('aria-label', searchEngineButton.title);
-  searchEngineMenu.querySelectorAll('[data-engine]').forEach((item) => {
-    item.setAttribute('aria-checked', String(item.dataset.engine === engine));
-    item.disabled = item.dataset.engine === 'custom' && !settings.searchCustomTemplate?.includes('%s');
+
+  searchEngineMenu.innerHTML = '';
+  engines.forEach((engine) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.setAttribute('role', 'menuitemradio');
+    item.dataset.engine = engine.id;
+    item.setAttribute('aria-checked', String(engine.id === activeId));
+
+    const badge = document.createElement('span');
+    badge.className = `search-engine-badge search-engine-badge--${searchEngineBadgeTone(engine.id)}`;
+    badge.setAttribute('aria-hidden', 'true');
+    badge.textContent = engine.icon;
+    item.append(badge, document.createTextNode(engine.name));
+    searchEngineMenu.appendChild(item);
   });
 }
 
@@ -341,19 +347,7 @@ async function loadAppState() {
 }
 
 function buildSearchUrl(query, settings) {
-  const encoded = encodeURIComponent(query.trim());
-  if (!encoded) return '';
-
-  if (settings.searchEngine === 'custom') {
-    const template = settings.searchCustomTemplate || '';
-    if (template.includes('%s')) {
-      return template.replace(/%s/g, encoded);
-    }
-    return '';
-  }
-
-  const template = SEARCH_TEMPLATES[settings.searchEngine] || SEARCH_TEMPLATES.google;
-  return template.replace('%s', encoded);
+  return SidebarSearchEngines.buildSearchUrl(query, settings);
 }
 
 async function applyStartupView(settings) {

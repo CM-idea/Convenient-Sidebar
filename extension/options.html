@@ -25,6 +25,13 @@
             </svg>
             基础设置
           </button>
+          <button class="options-nav__item" type="button" data-tab="search">
+            <svg class="options-nav__icon" viewBox="0 0 24 24" aria-hidden="true" fill="none">
+              <circle cx="10.5" cy="10.5" r="6" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M15 15L20 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            搜索设置
+          </button>
           <button class="options-nav__item" type="button" data-tab="icon">
             <svg class="options-nav__icon" viewBox="50 11 18 17" aria-hidden="true" fill="none">
               <path d="M57.928 14.4573C56.2247 12.9375 54.215 12.3823 52.7527 13.2265C50.6801 14.4231 50.4923 17.9781 52.3333 21.1667C53.5436 23.2631 55.3295 24.6792 57 25.0633" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -89,29 +96,6 @@
           </section>
 
           <section class="options-section options-section--stacked">
-            <h3 class="options-section__title">搜索设置</h3>
-            <p class="options-section__description">选择搜索时使用的搜索引擎，也可以使用带 %s 占位符的自定义搜索地址。</p>
-            <div class="options-section__content">
-              <label class="options-option">
-                <input type="radio" name="search-engine" value="google" checked />
-                <span class="options-option__box">谷歌搜索</span>
-              </label>
-              <label class="options-option">
-                <input type="radio" name="search-engine" value="bing" />
-                <span class="options-option__box">必应搜索</span>
-              </label>
-              <label class="options-option">
-                <input type="radio" name="search-engine" value="baidu" />
-                <span class="options-option__box">百度搜索</span>
-              </label>
-              <label class="options-option">
-                <input type="radio" name="search-engine" value="custom" />
-                <input class="options-option__input" id="search-custom-template" type="text" placeholder="请输入自定义搜索编码" />
-              </label>
-            </div>
-          </section>
-
-          <section class="options-section options-section--stacked">
             <h3 class="options-section__title">显示方式</h3>
             <p class="options-section__description">默认使用 Edge 原生侧边栏；竖向悬浮会在普通网页右侧显示快捷图标栏。</p>
             <div class="options-section__content">
@@ -144,6 +128,14 @@
                 />
               </label>
             </div>
+          </section>
+        </div>
+
+        <div class="options-panel" data-panel="search" hidden>
+          <section class="options-section options-section--stacked">
+            <h3 class="options-section__title">搜索引擎</h3>
+            <p class="options-section__description">管理搜索框使用的搜索引擎。每行可设置图标、名字和网址，拖动可调整顺序，网址中的 %s 会替换为搜索词。</p>
+            <div class="search-engine-list" id="search-engine-list" aria-live="polite"></div>
           </section>
         </div>
 
@@ -283,6 +275,7 @@
     </div>
   </div>
 
+  <script src="js/search-engines.js"></script>
   <script src="js/icon-theme.js"></script>
   <script src="js/icon-store.js"></script>
   <script src="js/sidebar-home.js"></script>
