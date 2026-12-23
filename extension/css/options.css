@@ -253,6 +253,14 @@ body {
   padding: 0 6px;
 }
 
+.options-icon-preview--color {
+  width: 12px;
+  height: 12px;
+  background-color: #2563eb;
+  -webkit-mask: url("../icons/plugin-icon-dark.svg") center / contain no-repeat;
+  mask: url("../icons/plugin-icon-dark.svg") center / contain no-repeat;
+}
+
 .options-icon-option__color-input {
   flex: 1;
   min-width: 0;

@@ -37,6 +37,7 @@ const iconThemeCustomFileInput = document.getElementById('icon-theme-custom-file
 const iconThemeCustomPreviewImg = document.getElementById('icon-theme-custom-preview-img');
 const iconThemeCustomPreview = document.getElementById('icon-theme-custom-preview');
 const iconThemeCustomColorInput = document.getElementById('icon-theme-custom-color');
+const iconThemeColorPreview = document.getElementById('icon-theme-color-preview');
 const backupFileInput = document.getElementById('backup-file');
 const backupStatus = document.getElementById('backup-status');
 const syncStatus = document.getElementById('sync-status');
@@ -74,6 +75,12 @@ function updateCustomIconThemePreview(iconUrl) {
     iconThemeCustomPreviewImg.removeAttribute('src');
     placeholder?.removeAttribute('hidden');
   }
+}
+
+function updateCustomIconColorPreview(color) {
+  if (!iconThemeColorPreview) return;
+  iconThemeColorPreview.style.backgroundColor =
+    normalizeCustomIconColor(color) || DEFAULT_CUSTOM_ICON_COLOR;
 }
 
 async function applyToolbarIconSettings(settings) {
@@ -115,6 +122,7 @@ function openCustomIconThemeFilePicker() {
 async function saveCustomIconColor(rawColor) {
   const color = normalizeCustomIconColor(rawColor);
   if (!color) return false;
+  updateCustomIconColorPreview(color);
 
   const token = ++iconThemeApplyToken;
   const settings = await loadSettings();
@@ -141,6 +149,7 @@ iconThemeCustomFileInput?.addEventListener('change', handleCustomIconThemeFileSe
 iconThemeCustomColorInput?.addEventListener('input', () => {
   const rawColor = iconThemeCustomColorInput.value;
   const color = normalizeCustomIconColor(rawColor);
+  if (color) updateCustomIconColorPreview(color);
   iconThemeCustomColorInput.classList.toggle(
     'options-icon-option__color-input--invalid',
     Boolean(rawColor.trim()) && !color,
@@ -169,6 +178,7 @@ iconThemeCustomColorInput?.addEventListener('change', async () => {
   } else if (rawColor.trim()) {
     const settings = await loadSettings();
     iconThemeCustomColorInput.value = normalizeCustomIconColor(settings.iconCustomColor) || '';
+    updateCustomIconColorPreview(settings.iconCustomColor);
     iconThemeCustomColorInput.classList.remove('options-icon-option__color-input--invalid');
   }
 });
@@ -481,6 +491,7 @@ function applySettingsToForm(settings) {
     iconThemeCustomColorInput.value = normalizeCustomIconColor(settings.iconCustomColor) || '';
     iconThemeCustomColorInput.classList.remove('options-icon-option__color-input--invalid');
   }
+  updateCustomIconColorPreview(settings.iconCustomColor);
   updateCustomIconThemePreview(settings.iconCustomUrl || '');
 }
 
@@ -502,6 +513,7 @@ async function applyExtensionIconTheme(theme) {
     const inputColor = normalizeCustomIconColor(iconThemeCustomColorInput?.value || '');
     const savedColor = normalizeCustomIconColor(settings.iconCustomColor);
     settings.iconCustomColor = inputColor || savedColor || DEFAULT_CUSTOM_ICON_COLOR;
+    updateCustomIconColorPreview(settings.iconCustomColor);
     if (iconThemeCustomColorInput) {
       iconThemeCustomColorInput.value = settings.iconCustomColor;
       iconThemeCustomColorInput.classList.remove('options-icon-option__color-input--invalid');
