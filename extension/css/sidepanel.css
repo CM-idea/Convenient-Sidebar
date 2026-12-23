@@ -320,6 +320,7 @@ body {
   cursor: wait;
 }
 
+body.floating-view .toolbar,
 body.floating-view #float-mode-button { display: none; }
 
 .search-area {

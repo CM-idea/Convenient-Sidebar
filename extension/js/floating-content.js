@@ -3,7 +3,7 @@ if (!globalThis.__convenientSidebarFloating) {
   globalThis.__convenientSidebarFloating = true;
   const RAIL = 48;
   const HOME_URL = 'sidebar-home://quick-access';
-  let host, rail, panel, frame;
+  let host, rail, panel, frame, titleElement;
   let width = 420;
   let selectedId = null;
   let shortcuts = [];
@@ -125,10 +125,17 @@ if (!globalThis.__convenientSidebarFloating) {
       !shortcuts.some((item) => item.id === id))) return;
     if (selectedId === id) { hidePanel(); return; }
     selectedId = id;
+    updatePanelTitle(id);
     panel.hidden = false;
     resizeHost();
     markSelected();
     frame.src = chrome.runtime.getURL(`sidepanel.html?floating=1&rail=${encodeURIComponent(id)}`);
+  }
+  function updatePanelTitle(id) {
+    const shortcut = shortcuts.find((item) => item.id === id);
+    const label = id === '__add__' ? '添加快捷访问' : (shortcut?.title || '便捷边栏');
+    if (titleElement) titleElement.textContent = label;
+    if (frame) frame.title = label;
   }
   function button(label, title, onClick, className = 'rail-button') {
     const el = document.createElement('button');
@@ -181,6 +188,7 @@ if (!globalThis.__convenientSidebarFloating) {
       .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
     renderRail();
     if (selectedId && selectedId !== '__add__' && !shortcuts.some((item) => item.id === selectedId)) hidePanel();
+    if (selectedId) updatePanelTitle(selectedId);
   }
 
   async function showRail() {
@@ -204,13 +212,14 @@ if (!globalThis.__convenientSidebarFloating) {
       .rail-button:hover,.rail-button.active{background:#e8f1ff;color:#1164b0}
       .rail-button.active{box-shadow:inset 2px 0 #1673d2}
       .rail-button img{width:24px;height:24px;object-fit:contain;border-radius:5px}
-      .panel{position:absolute;top:8px;bottom:8px;right:${RAIL}px;display:flex;flex-direction:column;width:var(--panel-width);overflow:visible;background:#fff;color:#202124;font:14px system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid #d5d9e0;border-radius:12px 0 0 12px;box-shadow:-9px 4px 26px #0003}
+      .panel{position:absolute;top:0;bottom:0;right:${RAIL}px;display:flex;flex-direction:column;width:var(--panel-width);overflow:visible;background:#fff;color:#202124;font:14px system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid #d5d9e0;border-radius:12px 0 0 12px;box-shadow:-9px 4px 26px #0003}
       .panel[hidden]{display:none}
       .header{display:flex;align-items:center;gap:8px;height:48px;min-height:48px;padding:0 9px 0 16px;border-bottom:1px solid #e5e7eb}
       .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}
       .dock{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:6px}
       .icon{display:inline-block;flex:none;width:18px;height:18px;background-color:currentColor;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:contain;mask-size:contain}
       .icon--dock{-webkit-mask-image:url("${chrome.runtime.getURL('icons/fold.svg')}");mask-image:url("${chrome.runtime.getURL('icons/fold.svg')}")}
+      .icon--refresh{-webkit-mask-image:url("${chrome.runtime.getURL('icons/restore.svg')}");mask-image:url("${chrome.runtime.getURL('icons/restore.svg')}")}
       .refresh{width:30px;height:30px;border-radius:6px;font-size:23px;line-height:1}
       .close{width:30px;height:30px;border-radius:6px;font-size:24px;line-height:1}
       .header button:hover{background:#eef3f8}
@@ -227,15 +236,16 @@ if (!globalThis.__convenientSidebarFloating) {
     const title = document.createElement('span');
     title.className = 'title';
     title.textContent = '便捷边栏';
-    const dock = iconButton('icon--dock', '展开', () => {
+    titleElement = title;
+    const dockToNative = () => {
       chrome.runtime.sendMessage({ type: 'FLOATING_DOCK' }, (reply) => {
         if (chrome.runtime.lastError || !reply?.ok) console.warn('[便捷边栏] 停靠失败', chrome.runtime.lastError || reply?.error);
       });
-    }, 'dock');
-    const reload = button('↻', '刷新悬浮窗口', () => {
+    };
+    const reload = iconButton('icon--refresh', '刷新悬浮窗口', () => {
       if (frame?.src) frame.src = frame.src;
     }, 'refresh');
-    header.append(title, reload, dock, button('×', '关闭悬浮窗口', hidePanel, 'close'));
+    header.append(title, reload, button('×', '关闭悬浮窗口', hidePanel, 'close'));
     const handle = document.createElement('div');
     handle.className = 'handle';
     handle.setAttribute('role', 'separator');
@@ -264,7 +274,7 @@ if (!globalThis.__convenientSidebarFloating) {
     const footer = document.createElement('div');
     footer.className = 'rail-footer';
     footer.append(
-      iconButton('icon--dock', '展开', () => dock.click()),
+      iconButton('icon--dock', '展开', dockToNative),
       button('+', '添加快捷访问', () => showPanel('__add__')),
       button('×', '隐藏图标栏（点击扩展图标重新打开）', () => {
         chrome.runtime.sendMessage({ type: 'FLOATING_DISMISS' });

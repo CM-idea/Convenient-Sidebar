@@ -55,7 +55,8 @@
       "resources": [
         "sidepanel.html",
         "icons/home.svg",
-          "icons/fold.svg"
+        "icons/fold.svg",
+        "icons/restore.svg"
       ],
       "matches": [
         "http://*/*",
