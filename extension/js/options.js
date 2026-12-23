@@ -556,7 +556,6 @@ function renderSearchEngineList() {
   searchEngineRows.forEach((engine, index) => {
     const rowEl = document.createElement('div');
     rowEl.className = 'bookmark-row search-engine-row';
-    rowEl.classList.toggle('search-engine-row--active', engine.id === activeSearchEngineId);
     rowEl.classList.toggle('search-engine-row--invalid', !isSearchEngineRowValid(engine));
     rowEl.dataset.index = String(index);
 
@@ -574,7 +573,6 @@ function renderSearchEngineList() {
     const indexEl = document.createElement('span');
     indexEl.className = 'bookmark-row__index search-engine-row__index';
     indexEl.textContent = String(index + 1);
-    indexEl.title = engine.id === activeSearchEngineId ? '当前搜索引擎' : '';
 
     const iconEl = document.createElement('div');
     iconEl.className = 'bookmark-row__icon search-engine-row__icon';

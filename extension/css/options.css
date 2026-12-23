@@ -588,11 +588,6 @@ body {
   margin-top: 20px;
 }
 
-.search-engine-row--active .search-engine-row__index {
-  background: #3858e9;
-  color: #ffffff;
-}
-
 .search-engine-row--invalid .bookmark-row__title,
 .search-engine-row--invalid .bookmark-row__url {
   box-shadow: inset 0 0 0 1px #d14343;
