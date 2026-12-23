@@ -457,7 +457,6 @@ function clearDragState() {
 }
 
 function startShortcutDrag(event, shortcut) {
-  if (deleteMode) { event.preventDefault(); return; }
   draggedShortcut = shortcut;
   event.dataTransfer.effectAllowed = 'move';
   event.dataTransfer.setData('text/plain', String(shortcut.id || shortcut.url));
@@ -708,8 +707,8 @@ function renderShortcutsGrid(shortcuts) {
     const link = document.createElement('button');
     link.type = 'button';
     link.className = 'shortcut-item__link';
-    link.title = item.title;
-    link.draggable = !deleteMode;
+    link.title = deleteMode ? `${item.title}（拖动调整顺序）` : item.title;
+    link.draggable = true;
     link.addEventListener('dragstart', (event) => startShortcutDrag(event, item));
     card.addEventListener('dragover', (event) => allowShortcutDrop(event, item));
     card.addEventListener('dragleave', () => card.classList.remove('shortcut--drag-over'));
