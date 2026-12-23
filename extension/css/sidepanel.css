@@ -305,6 +305,10 @@ body {
   justify-content: center;
 }
 
+.home-actions .shortcut-item__title {
+  display: none;
+}
+
 .shortcut-item--float {
   cursor: pointer;
 }
