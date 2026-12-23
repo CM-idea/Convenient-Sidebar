@@ -4,16 +4,16 @@
   "version": "1.8.0",
   "description": "Edge 浏览器侧边栏插件",
   "icons": {
-    "16": "icons/icon-dark16.png",
-    "48": "icons/icon-dark48.png",
-    "128": "icons/icon-dark128.png"
+    "16": "icons/icon-light16.png",
+    "48": "icons/icon-light48.png",
+    "128": "icons/icon-light128.png"
   },
   "action": {
     "default_title": "打开侧边栏或悬浮边栏",
     "default_icon": {
-      "16": "icons/icon-dark16.png",
-      "48": "icons/icon-dark48.png",
-      "128": "icons/icon-dark128.png"
+      "16": "icons/icon-light16.png",
+      "48": "icons/icon-light48.png",
+      "128": "icons/icon-light128.png"
     }
   },
   "background": {

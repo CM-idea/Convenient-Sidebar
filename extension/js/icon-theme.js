@@ -124,6 +124,47 @@ async function buildToolbarImageDataFromPaths(paths) {
   return imageData;
 }
 
+let pageFaviconRequest = 0;
+
+function imageDataToPngDataUrl(imageData) {
+  const canvas = document.createElement('canvas');
+  canvas.width = imageData.width;
+  canvas.height = imageData.height;
+  canvas.getContext('2d').putImageData(imageData, 0, 0);
+  return canvas.toDataURL('image/png');
+}
+
+async function createPageFaviconUrl(themeOrSettings, customIconUrl) {
+  const { iconTheme, iconCustomUrl, iconCustomColor } = resolveIconSettings(themeOrSettings, customIconUrl);
+  if (iconTheme === 'custom' && typeof iconCustomUrl === 'string' && iconCustomUrl.startsWith('data:')) {
+    return iconCustomUrl;
+  }
+  if (iconTheme === 'color') {
+    const color = parseCustomIconColor(iconCustomColor) || parseCustomIconColor(DEFAULT_CUSTOM_ICON_COLOR);
+    const imageData = await createImageDataFromUrl(chrome.runtime.getURL(ICON_PATHS.light[128]), 128);
+    colorizeImageData(imageData, color);
+    return imageDataToPngDataUrl(imageData);
+  }
+  const paths = ICON_PATHS[iconTheme] || ICON_PATHS.light;
+  return chrome.runtime.getURL(paths[128]);
+}
+
+async function applyPageFavicon(themeOrSettings, customIconUrl) {
+  if (typeof document === 'undefined' || !document.head) return;
+  const request = ++pageFaviconRequest;
+  const href = await createPageFaviconUrl(themeOrSettings, customIconUrl);
+  if (request !== pageFaviconRequest) return;
+  let link = document.head.querySelector('link[data-sidebar-favicon]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    link.dataset.sidebarFavicon = '';
+    document.head.appendChild(link);
+  }
+  link.removeAttribute('type');
+  link.href = href;
+}
+
 async function applyToolbarIcon(themeOrSettings, customIconUrl) {
   const { iconTheme, iconCustomUrl, iconCustomColor } = resolveIconSettings(themeOrSettings, customIconUrl);
 
@@ -152,7 +193,19 @@ async function applyToolbarIcon(themeOrSettings, customIconUrl) {
 
 if (typeof globalThis !== 'undefined') {
   globalThis.applyToolbarIcon = applyToolbarIcon;
+  globalThis.applyPageFavicon = applyPageFavicon;
   globalThis.normalizeIconTheme = normalizeIconTheme;
   globalThis.normalizeCustomIconColor = normalizeCustomIconColor;
   globalThis.DEFAULT_CUSTOM_ICON_COLOR = DEFAULT_CUSTOM_ICON_COLOR;
+}
+
+if (typeof document !== 'undefined' && typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
+  chrome.storage.local.get('settings')
+    .then(({ settings }) => applyPageFavicon(settings || {}))
+    .catch(() => {});
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.settings) {
+      void applyPageFavicon(changes.settings.newValue || {}).catch(() => {});
+    }
+  });
 }
