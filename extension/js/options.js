@@ -11,6 +11,7 @@ const DEFAULT_SETTINGS = {
   loadMode: 'sidebar',
   searchEngine: 'google',
   searchCustomTemplate: '',
+  toolbarSlotCount: 7,
   iconTheme: 'light',
   iconCustomUrl: '',
   iconCustomColor: '',
@@ -20,6 +21,7 @@ const settingsNavItems = document.querySelectorAll('.options-nav__item');
 const settingsPanels = document.querySelectorAll('.options-panel');
 const startupCustomUrlInput = document.getElementById('startup-custom-url');
 const searchCustomTemplateInput = document.getElementById('search-custom-template');
+const toolbarSlotCountInput = document.getElementById('toolbar-slot-count');
 const bookmarkListEl = document.getElementById('bookmark-list');
 const bookmarkModalOverlay = document.getElementById('bookmark-edit-modal');
 const bookmarkModalDialog = bookmarkModalOverlay.querySelector('.modal');
@@ -43,6 +45,7 @@ const backupStatus = document.getElementById('backup-status');
 const syncStatus = document.getElementById('sync-status');
 let customColorSaveTimer = 0;
 let iconThemeApplyToken = 0;
+let toolbarSlotSaveTimer = 0;
 
 function showSyncStatus(status) {
   if (!syncStatus) return;
@@ -469,6 +472,17 @@ async function saveSettings(settings) {
   await chrome.storage.local.set({ [SETTINGS_KEY]: settings });
 }
 
+function normalizeToolbarSlotCount(value) {
+  const count = Number(value);
+  if (!Number.isFinite(count)) return TOOLBAR_SLOT_COUNT;
+  return Math.min(TOOLBAR_SLOT_COUNT, Math.max(1, Math.round(count)));
+}
+
+function readToolbarSlotCountInput() {
+  const count = Number(toolbarSlotCountInput?.value);
+  return Number.isInteger(count) && count >= 1 && count <= TOOLBAR_SLOT_COUNT ? count : null;
+}
+
 function applySettingsToForm(settings) {
   document.querySelectorAll('input[name="startup-page"]').forEach((input) => {
     input.checked = input.value === settings.startupPage;
@@ -483,6 +497,9 @@ function applySettingsToForm(settings) {
     input.checked = input.value === settings.searchEngine;
   });
   searchCustomTemplateInput.value = settings.searchCustomTemplate || '';
+  if (toolbarSlotCountInput) {
+    toolbarSlotCountInput.value = String(normalizeToolbarSlotCount(settings.toolbarSlotCount));
+  }
 
   document.querySelectorAll('input[name="icon-theme"]').forEach((input) => {
     input.checked = input.value === (settings.iconTheme || 'light');
@@ -537,6 +554,7 @@ async function collectSettingsFromForm() {
   const searchEngine = document.querySelector('input[name="search-engine"]:checked')?.value || 'google';
   const iconTheme = document.querySelector('input[name="icon-theme"]:checked')?.value || 'light';
   const currentSettings = await loadSettings();
+  const toolbarSlotCount = readToolbarSlotCountInput();
 
   return {
     startupPage,
@@ -544,6 +562,7 @@ async function collectSettingsFromForm() {
     loadMode: loadMode === 'browser' ? 'browser' : 'sidebar',
     searchEngine,
     searchCustomTemplate: searchCustomTemplateInput.value.trim(),
+    toolbarSlotCount: toolbarSlotCount ?? normalizeToolbarSlotCount(currentSettings.toolbarSlotCount),
     iconTheme,
     iconCustomUrl: currentSettings.iconCustomUrl || '',
     iconCustomColor: currentSettings.iconCustomColor || '',
@@ -594,6 +613,32 @@ document.querySelectorAll('input[name="display-mode"]').forEach((input) => {
   });
 });
 
+if (toolbarSlotCountInput) {
+  toolbarSlotCountInput.addEventListener('input', () => {
+    const count = readToolbarSlotCountInput();
+    if (count === null) return;
+    clearTimeout(toolbarSlotSaveTimer);
+    toolbarSlotSaveTimer = setTimeout(() => {
+      toolbarSlotSaveTimer = 0;
+      void persistSettingsFromForm();
+    }, 200);
+  });
+
+  toolbarSlotCountInput.addEventListener('change', async () => {
+    clearTimeout(toolbarSlotSaveTimer);
+    toolbarSlotSaveTimer = 0;
+    const raw = toolbarSlotCountInput.value.trim();
+    const value = Number(raw);
+    if (raw !== '' && Number.isFinite(value)) {
+      toolbarSlotCountInput.value = String(normalizeToolbarSlotCount(value));
+      await persistSettingsFromForm();
+    } else {
+      const settings = await loadSettings();
+      toolbarSlotCountInput.value = String(normalizeToolbarSlotCount(settings.toolbarSlotCount));
+    }
+  });
+}
+
 document.querySelectorAll('input[name="icon-theme"]').forEach((input) => {
   input.addEventListener('change', () => {
     if (!input.checked) return;
@@ -632,7 +677,7 @@ chrome.storage.local.get('panelDisplayMode')
   .catch((error) => console.warn('读取显示方式失败:', error));
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes[SETTINGS_KEY] &&
-      !document.activeElement?.matches('input[type="text"], input[type="url"]')) {
+      !document.activeElement?.matches('input[type="text"], input[type="url"], input[type="number"]')) {
     applySettingsToForm({ ...DEFAULT_SETTINGS, ...(changes[SETTINGS_KEY].newValue || {}) });
   }
   if (area === 'local' && changes.panelDisplayMode) {

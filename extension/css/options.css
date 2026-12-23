@@ -228,6 +228,14 @@ body {
   box-shadow: 0 0 0 2px rgba(56, 88, 233, 0.25);
 }
 
+.options-option__input--count {
+  flex: 0 0 84px;
+  width: 84px;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
 .options-section__label--wide {
   width: 100px;
 }

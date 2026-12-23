@@ -125,6 +125,26 @@
               </label>
             </div>
           </section>
+
+          <section class="options-section options-section--stacked">
+            <h3 class="options-section__title">标签数量</h3>
+            <p class="options-section__description">设置侧边栏顶部横向标签的数量，可输入 1~7，默认 7；更多菜单不计入数量。</p>
+            <div class="options-section__content">
+              <label class="options-option">
+                <input
+                  class="options-option__input options-option__input--count"
+                  id="toolbar-slot-count"
+                  type="number"
+                  min="1"
+                  max="7"
+                  step="1"
+                  inputmode="numeric"
+                  value="7"
+                  aria-label="标签数量"
+                />
+              </label>
+            </div>
+          </section>
         </div>
 
         <div class="options-panel" data-panel="icon" hidden>

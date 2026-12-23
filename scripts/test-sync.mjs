@@ -66,7 +66,7 @@ assert.equal(manifest.version, '1.1.0');
 assert.ok(manifest.key?.length > 300);
 
 const first = makeClient({
-  settings: { searchEngine: 'bing', iconTheme: 'custom', iconCustomColor: '#123ABC', iconCustomUrl: 'data:image/png;base64,LOCAL' },
+  settings: { searchEngine: 'bing', toolbarSlotCount: 5, iconTheme: 'custom', iconCustomColor: '#123ABC', iconCustomUrl: 'data:image/png;base64,LOCAL' },
   shortcuts: [{ id: 'one', title: 'Example', url: 'https://example.com/', order: 0,
     iconUrl: 'data:image/png;base64,LOCAL' }],
   panelDisplayMode: 'floating',
@@ -83,6 +83,7 @@ const second = makeClient();
 await until(() => second.local.shortcuts?.[0]?.url === 'https://example.com/',
   'second device did not receive shortcuts');
 assert.equal(second.local.settings.searchEngine, 'bing');
+assert.equal(second.local.settings.toolbarSlotCount, 5);
 assert.equal(second.local.settings.iconTheme, 'custom');
 assert.equal(second.local.settings.iconCustomColor, '#123ABC');
 assert.equal(second.local.settings.iconCustomUrl, '');

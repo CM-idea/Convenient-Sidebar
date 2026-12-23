@@ -36,6 +36,10 @@ const SidebarBackup = {
       loadMode: oneOf('loadMode', ['sidebar', 'browser']),
       searchEngine: oneOf('searchEngine', ['google', 'bing', 'baidu', 'custom']),
       searchCustomTemplate: string('searchCustomTemplate'),
+      toolbarSlotCount: Number.isInteger(source.toolbarSlotCount) &&
+        source.toolbarSlotCount >= 1 && source.toolbarSlotCount <= 7
+        ? source.toolbarSlotCount
+        : (Number.isInteger(defaults.toolbarSlotCount) ? defaults.toolbarSlotCount : 7),
       iconTheme: oneOf('iconTheme', ['light', 'dark', 'blue', 'color', 'custom']),
       iconCustomUrl: this.safeImage(source.iconCustomUrl),
       iconCustomColor: normalizeCustomIconColor(source.iconCustomColor)

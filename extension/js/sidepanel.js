@@ -9,6 +9,7 @@ const DEFAULT_SETTINGS = {
   loadMode: 'sidebar',
   searchEngine: 'google',
   searchCustomTemplate: '',
+  toolbarSlotCount: 7,
 };
 
 const SEARCH_TEMPLATES = {
@@ -431,10 +432,14 @@ function sameShortcut(a, b) {
   return Boolean(a && b && a.id === b.id && a.url === b.url && a.createdAt === b.createdAt);
 }
 
+function normalizeToolbarSlotCount(value) {
+  const count = Number(value);
+  if (!Number.isFinite(count)) return TOOLBAR_SLOT_COUNT;
+  return Math.min(TOOLBAR_SLOT_COUNT, Math.max(1, Math.round(count)));
+}
+
 function syncToolbarCapacity() {
-  const width = toolbar.getBoundingClientRect().width;
-  if (!width) return;
-  const count = Math.max(1, Math.floor(width / 76) - 1);
+  const count = normalizeToolbarSlotCount(currentSettings.toolbarSlotCount);
 
   while (slotButtons.length < count) {
     const btn = document.createElement('button');
@@ -1116,6 +1121,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
         previous.startupCustomUrl !== currentSettings.startupCustomUrl ||
         previous.loadMode !== currentSettings.loadMode) {
       applyStartupView(currentSettings).catch(() => {});
+    }
+    if (previous.toolbarSlotCount !== currentSettings.toolbarSlotCount) {
+      void refreshUI();
     }
   }
 });
