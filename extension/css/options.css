@@ -558,8 +558,8 @@ body {
 
 .bookmark-row__restore::before {
   content: '';
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   background-color: currentColor;
   -webkit-mask: url("../icons/restore.svg") center / contain no-repeat;
   mask: url("../icons/restore.svg") center / contain no-repeat;
