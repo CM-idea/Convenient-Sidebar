@@ -504,7 +504,8 @@ async function moveShortcut(source, target) {
   if (from < 0 || to < 0 || from === to) return;
   const [item] = sorted.splice(from, 1);
   sorted.splice(to, 0, item);
-  await saveShortcuts(normalizeShortcutOrder(sorted));
+  const reordered = sorted.map((entry, index) => ({ ...entry, order: index }));
+  await saveShortcuts(normalizeShortcutOrder(reordered));
   updateActiveToolbarSlot(-1);
   await refreshUI();
 }
@@ -849,11 +850,7 @@ async function refreshUI() {
 }
 
 async function migrateLegacyShortcutIcons(shortcuts) {
-  const { shortcuts: next, changed } = await IconStore.migrateShortcutIcons(shortcuts);
-  if (changed) {
-    await saveShortcuts(next);
-  }
-  return next;
+  return IconStore.migrateShortcutIcons(shortcuts);
 }
 
 async function handleSlotClick(slotIndex) {
