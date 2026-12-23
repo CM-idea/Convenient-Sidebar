@@ -40,6 +40,7 @@ const toolbar = document.querySelector('.toolbar');
 const dropdownWrap = document.querySelector('.toolbar-dropdown-wrap');
 const slotButtons = [...document.querySelectorAll('.toolbar-btn[data-slot]')];
 const adjustModeSlot = document.getElementById('adjust-mode-slot');
+const addModeSlot = document.getElementById('add-mode-slot');
 
 let activeSlotIndex = null;
 let currentIconUrl = '';
@@ -778,7 +779,13 @@ function renderShortcutsGrid(shortcuts) {
   });
 
   adjustModeSlot?.replaceChildren(createGridDeleteButton());
-  if (!deleteMode) shortcutsGrid.appendChild(createGridAddButton());
+  if (deleteMode) {
+    addModeSlot?.replaceChildren();
+    if (addModeSlot) addModeSlot.hidden = true;
+  } else {
+    addModeSlot?.replaceChildren(createGridAddButton());
+    if (addModeSlot) addModeSlot.hidden = false;
+  }
 }
 
 async function removeShortcut(shortcut) {
