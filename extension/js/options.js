@@ -773,6 +773,13 @@ function applyDisplayModeToForm(mode) {
   });
 }
 
+function applyFloatingPresentationToForm(value) {
+  const selected = value === 'popup' ? 'popup' : 'embedded';
+  document.querySelectorAll('input[name="floating-presentation"]').forEach((input) => {
+    input.checked = input.value === selected;
+  });
+}
+
 async function applyExtensionIconTheme(theme) {
   clearTimeout(customColorSaveTimer);
   customColorSaveTimer = 0;
@@ -872,6 +879,19 @@ document.querySelectorAll('input[name="display-mode"]').forEach((input) => {
   });
 });
 
+document.querySelectorAll('input[name="floating-presentation"]').forEach((input) => {
+  input.addEventListener('change', async () => {
+    if (!input.checked) return;
+    try {
+      await chrome.storage.local.set({
+        floatingPresentation: input.value === 'popup' ? 'popup' : 'embedded',
+      });
+    } catch (error) {
+      console.error('切换悬浮显示方式失败:', error);
+    }
+  });
+});
+
 if (toolbarSlotCountInput) {
   toolbarSlotCountInput.addEventListener('input', () => {
     const count = readToolbarSlotCountInput();
@@ -925,6 +945,9 @@ loadSettings().then(async (settings) => {
 chrome.storage.local.get('panelDisplayMode')
   .then((value) => applyDisplayModeToForm(value.panelDisplayMode))
   .catch((error) => console.warn('读取显示方式失败:', error));
+chrome.storage.local.get('floatingPresentation')
+  .then((value) => applyFloatingPresentationToForm(value.floatingPresentation))
+  .catch((error) => console.warn('读取悬浮显示方式失败:', error));
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes[SETTINGS_KEY] &&
       !document.activeElement?.matches('input[type="text"], input[type="url"], input[type="number"]') &&
@@ -933,6 +956,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
   if (area === 'local' && changes.panelDisplayMode) {
     applyDisplayModeToForm(changes.panelDisplayMode.newValue);
+  }
+  if (area === 'local' && changes.floatingPresentation) {
+    applyFloatingPresentationToForm(changes.floatingPresentation.newValue);
   }
 });
 initBookmarkSettings();

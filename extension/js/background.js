@@ -72,7 +72,18 @@ chrome.storage.onChanged.addListener((changes, area) => {
   });
 });
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === 'GET_EMBED_HOST_TAB') {
+    // 只有嵌入到普通网页标签里的悬浮侧边栏才需要按宿主标签页限定规则范围。
+    // 原生侧边栏不是标签页，sender.tab 不可靠，交给侧边栏页面按窗口收集标签页。
+    const hostTab = message.floating === true ? sender.tab : null;
+    sendResponse({
+      tabId: hostTab?.id ?? null,
+      windowId: hostTab?.windowId ?? null,
+    });
+    return;
+  }
+
   if (message?.type === 'REGISTER_SIDEBAR_EMBED') {
     registerSidebarEmbedContext(message.tabId, message.url, message.userAgent, message.requestMobile)
       .then(() => sendResponse({ ok: true }))

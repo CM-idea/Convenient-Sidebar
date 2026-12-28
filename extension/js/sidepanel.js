@@ -30,6 +30,10 @@ const startupFrame = document.getElementById('startup-frame');
 const pageLoading = document.getElementById('page-loading');
 const embedFallback = document.getElementById('embed-fallback');
 const embedFallbackOpenTab = document.getElementById('embed-fallback-open-tab');
+const loginTip = document.getElementById('login-tip');
+const loginTipOpen = document.getElementById('login-tip-open');
+const loginTipRefresh = document.getElementById('login-tip-refresh');
+const loginTipClose = document.getElementById('login-tip-close');
 const searchInput = document.getElementById('search-input');
 const searchEngineButton = document.getElementById('search-engine-button');
 const searchEngineBadge = document.getElementById('search-engine-badge');
@@ -236,10 +240,10 @@ function resolveSidebarUserAgent(requestMobile = false) {
   return `Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Mobile Safari/537.36`;
 }
 
-async function syncFloatingCookies(url) {
+async function syncFloatingCookies(url, onlyMissing = true) {
   if (!floatingView) return;
   try {
-    await chrome.runtime.sendMessage({ type: 'SYNC_FLOATING_COOKIES', url, onlyMissing: true });
+    await chrome.runtime.sendMessage({ type: 'SYNC_FLOATING_COOKIES', url, onlyMissing });
   } catch (error) {
     console.warn('[便捷边栏] 无法同步悬浮窗口的登录状态:', error);
   }
@@ -315,6 +319,7 @@ function waitForFrameLoad(frame, timeoutMs = 12000) {
 
 async function loadUrlInSidebarFrame(url, requestMobile = false, { forceReload = false } = {}) {
   const target = normalizeUrl(url);
+  hideLoginTip();
   currentPageUrl = target;
   currentPageRequestMobile = Boolean(requestMobile);
   frameLoadGeneration += 1;
@@ -358,6 +363,21 @@ async function navigateToUrl(url) {
   window.open(target, '_blank', 'noopener,noreferrer');
 }
 
+async function openFloatingPopupWindow(url, requestMobile = false) {
+  try {
+    const result = await chrome.runtime.sendMessage({
+      type: 'FLOATING_OPEN_POPUP',
+      url,
+      requestMobile: Boolean(requestMobile),
+    });
+    if (result && result.ok === false) {
+      console.warn('[便捷边栏] 打开悬浮小窗失败:', result.error);
+    }
+  } catch (error) {
+    console.warn('[便捷边栏] 打开悬浮小窗失败:', error);
+  }
+}
+
 async function queryActiveBrowserTab() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
@@ -388,11 +408,19 @@ async function openUrl(url, options = {}) {
     await navigateToUrl(url);
     return;
   }
+  if (floatingView) {
+    const saved = await chrome.storage.local.get('floatingPresentation');
+    if (saved.floatingPresentation === 'popup') {
+      await openFloatingPopupWindow(normalizeUrl(url), Boolean(requestMobile));
+      return;
+    }
+  }
   await openUrlInSidebar(url, requestMobile);
 }
 
 function showQuickAccessHome() {
   frameLoadGeneration += 1;
+  hideLoginTip();
   currentPageUrl = '';
   startupFrame.removeAttribute('src');
   setEmbedFallback(false);
@@ -1207,6 +1235,141 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+// 首次 iframe 加载由扩展页面发起，可以用 initiatorDomains=[扩展 ID] 精确命中。
+// 但站点内部点击登录后的跳转由站点自己的文档发起，必须按侧边栏所在的标签页
+// 放行 X-Frame-Options / CSP，否则登录页会被浏览器拒绝显示，看起来就是“点击无效”。
+// 每个侧边栏页面分配自己的 session 规则 ID，页面卸载时清理，彼此互不覆盖。
+let embedNavigationRuleIds = null;
+let embedNavigationRuleIdsPromise = null;
+let embedHostTabRequest = null;
+let embedNavigationRuleUpdate = Promise.resolve();
+let embedNavigationRefreshTimer = 0;
+let embedNavigationDisposed = false;
+
+function allocateEmbedNavigationRuleIds(existingRules) {
+  const used = new Set(existingRules.map((rule) => rule.id));
+  let base = 1000 + Math.floor(Math.random() * 500000000) * 2;
+  while (used.has(base) || used.has(base + 1)) base += 2;
+  return { desktop: base, mobile: base + 1 };
+}
+
+async function getEmbedNavigationRuleIds() {
+  if (embedNavigationRuleIds) return embedNavigationRuleIds;
+  if (!embedNavigationRuleIdsPromise) {
+    embedNavigationRuleIdsPromise = chrome.declarativeNetRequest.getSessionRules()
+      .then(allocateEmbedNavigationRuleIds)
+      .catch((error) => {
+        embedNavigationRuleIdsPromise = null;
+        throw error;
+      });
+  }
+  embedNavigationRuleIds = await embedNavigationRuleIdsPromise;
+  return embedNavigationRuleIds;
+}
+
+async function resolveEmbedHostTabInfo() {
+  if (embedHostTabRequest) return embedHostTabRequest;
+  embedHostTabRequest = chrome.runtime.sendMessage({
+    type: 'GET_EMBED_HOST_TAB',
+    floating: floatingView,
+  }).then((result) => {
+    if (result && Number.isInteger(result.tabId) && result.tabId > 0) return result;
+    return null;
+  }).catch(() => {
+    // Service Worker 正在唤醒或暂时不可用时允许下次重试。
+    embedHostTabRequest = null;
+    return null;
+  });
+  return embedHostTabRequest;
+}
+
+async function resolveEmbedNavigationTabIds() {
+  const hostTab = await resolveEmbedHostTabInfo();
+  if (hostTab?.tabId) return [hostTab.tabId];
+
+  // 原生侧边栏不是标签页：请求可能归属活动标签页，也可能不带 tabId（-1），
+  // 所以把 -1 和侧边栏所在窗口的全部标签页都纳入范围。
+  const ids = new Set([-1]);
+  try {
+    const currentWindow = await chrome.windows.getCurrent();
+    if (currentWindow?.id != null) {
+      const tabs = await chrome.tabs.query({ windowId: currentWindow.id });
+      for (const tab of tabs) {
+        if (Number.isInteger(tab.id) && tab.id > 0) ids.add(tab.id);
+      }
+    }
+  } catch {}
+  return [...ids];
+}
+
+async function syncEmbedNavigationRules(requestMobile = false) {
+  const run = async () => {
+    if (embedNavigationDisposed) return;
+    const ids = await getEmbedNavigationRuleIds();
+    const tabIds = await resolveEmbedNavigationTabIds();
+    if (embedNavigationDisposed) return;
+    const rules = [];
+    const builder = globalThis.SidebarEmbedRules?.buildSidebarNavigationRule;
+    if (builder && tabIds.length) {
+      const ruleId = requestMobile ? ids.mobile : ids.desktop;
+      rules.push(builder(ruleId, navigator.userAgent, Boolean(requestMobile), tabIds));
+    }
+    await chrome.declarativeNetRequest.updateSessionRules({
+      removeRuleIds: [ids.desktop, ids.mobile],
+      addRules: rules,
+    });
+  };
+  embedNavigationRuleUpdate = embedNavigationRuleUpdate.catch(() => {}).then(run);
+  return embedNavigationRuleUpdate;
+}
+
+async function releaseEmbedNavigationRules() {
+  const ids = embedNavigationRuleIds;
+  embedNavigationRuleIds = null;
+  embedNavigationRuleIdsPromise = null;
+  embedHostTabRequest = null;
+  if (!ids) return;
+  try {
+    await chrome.declarativeNetRequest.updateSessionRules({
+      removeRuleIds: [ids.desktop, ids.mobile],
+    });
+  } catch {}
+}
+
+function scheduleEmbedNavigationRuleRefresh() {
+  if (floatingView) return;
+  clearTimeout(embedNavigationRefreshTimer);
+  embedNavigationRefreshTimer = setTimeout(() => {
+    embedNavigationRefreshTimer = 0;
+    if (!currentPageUrl) return;
+    syncEmbedNavigationRules(currentPageRequestMobile).catch((error) => {
+      console.warn('[便捷边栏] 刷新内嵌页面跳转规则失败:', error);
+    });
+  }, 250);
+}
+
+if (!floatingView && chrome.tabs?.onCreated) {
+  chrome.tabs.onCreated.addListener(scheduleEmbedNavigationRuleRefresh);
+  chrome.tabs.onRemoved.addListener(scheduleEmbedNavigationRuleRefresh);
+  chrome.tabs.onAttached.addListener(scheduleEmbedNavigationRuleRefresh);
+  chrome.tabs.onDetached.addListener(scheduleEmbedNavigationRuleRefresh);
+}
+
+window.addEventListener('pagehide', () => {
+  embedNavigationDisposed = true;
+  clearTimeout(embedNavigationRefreshTimer);
+  void releaseEmbedNavigationRules();
+});
+
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  embedNavigationDisposed = false;
+  if (!currentPageUrl) return;
+  syncEmbedNavigationRules(currentPageRequestMobile).catch((error) => {
+    console.warn('[便捷边栏] 恢复内嵌页面跳转规则失败:', error);
+  });
+});
+
 async function registerSidebarEmbedContext(url, requestMobile = false) {
   const ua = navigator.userAgent;
 
@@ -1215,21 +1378,26 @@ async function registerSidebarEmbedContext(url, requestMobile = false) {
 
     if (rules?.registerSidebarEmbedContext) {
       await rules.registerSidebarEmbedContext(-1, url || '', ua, requestMobile);
-      return;
-    }
-
-    const response = await chrome.runtime.sendMessage({
-      type: 'REGISTER_SIDEBAR_EMBED',
-      tabId: -1,
-      url: url || '',
-      userAgent: ua,
-      requestMobile,
-    });
-    if (response && !response.ok) {
-      console.warn('[便捷边栏] 注册嵌入规则失败:', response.error);
+    } else {
+      const response = await chrome.runtime.sendMessage({
+        type: 'REGISTER_SIDEBAR_EMBED',
+        tabId: -1,
+        url: url || '',
+        userAgent: ua,
+        requestMobile,
+      });
+      if (response && !response.ok) {
+        console.warn('[便捷边栏] 注册嵌入规则失败:', response.error);
+      }
     }
   } catch (error) {
     console.warn('[便捷边栏] 注册嵌入规则失败:', error);
+  }
+
+  try {
+    await syncEmbedNavigationRules(requestMobile);
+  } catch (error) {
+    console.warn('[便捷边栏] 注册内嵌页面跳转规则失败:', error);
   }
 }
 
@@ -1333,6 +1501,33 @@ searchInput.addEventListener('drop', (event) => {
   void openUrl(shortcutUrl);
 });
 
+window.addEventListener('message', async (event) => {
+  if (!floatingView) return;
+  if (event.source !== startupFrame.contentWindow) return;
+  const data = event.data;
+  if (!data || data.type !== 'SIDEBAR_SITE_COOKIE') return;
+  if (typeof data.cookie !== 'string' || data.cookie.length > 8192) return;
+  if (typeof data.url !== 'string' || !/^https?:\/\//i.test(data.url)) return;
+  try {
+    await chrome.runtime.sendMessage({
+      type: 'SET_FLOATING_SITE_COOKIE',
+      cookie: data.cookie,
+      url: data.url,
+    });
+  } catch (error) {
+    console.warn('[便捷边栏] 无法写入悬浮窗口 Cookie:', error);
+  }
+});
+
+window.addEventListener('message', (event) => {
+  if (event.source !== startupFrame.contentWindow) return;
+  const data = event.data;
+  if (!data || data.type !== 'SIDEBAR_LOGIN_HINT') return;
+  if (typeof data.url !== 'string' || !/^https?:\/\//i.test(data.url)) return;
+  if (pageView.hidden) return;
+  showLoginTip(data.url);
+});
+
 window.addEventListener('message', (event) => {
   if (!floatingView || window.parent === window) return;
   if (event.source !== window.parent || event.data?.type !== 'SIDEBAR_FLOATING_REFRESH') return;
@@ -1392,6 +1587,40 @@ embedFallbackOpenTab.addEventListener('click', () => {
   if (embedFallbackUrl) {
     navigateToUrl(embedFallbackUrl);
   }
+});
+
+let loginTipUrl = '';
+
+function hideLoginTip() {
+  loginTip.hidden = true;
+  loginTipUrl = '';
+}
+
+function showLoginTip(url) {
+  if (!/^https?:\/\//i.test(url || '')) return;
+  loginTipUrl = url;
+  loginTip.hidden = false;
+}
+
+loginTipClose.addEventListener('click', hideLoginTip);
+loginTipOpen.addEventListener('click', () => {
+  if (!/^https?:\/\//i.test(loginTipUrl)) return;
+  void chrome.tabs.create({ url: loginTipUrl }).catch((error) => {
+    console.warn('[便捷边栏] 无法在新标签页打开登录页:', error);
+  });
+});
+loginTipRefresh.addEventListener('click', () => {
+  hideLoginTip();
+  const target = currentPageUrl || embedFallbackUrl || loginTipUrl;
+  if (!target) return;
+  void (async () => {
+    // 像 AI Sidebar 的“修复 Cookie”一样，登录后刷新时用普通浏览器的 Cookie
+    // 覆盖悬浮分区里的旧值（仅缺失时补副本会保留登录前的旧 Cookie）。
+    await syncFloatingCookies(target, false);
+    await loadUrlInSidebarFrame(target, currentPageRequestMobile, { forceReload: true });
+  })().catch((error) => {
+    console.warn('[便捷边栏] 登录后刷新内嵌页面失败:', error);
+  });
 });
 
 function getCurrentEmbeddedPageContext() {

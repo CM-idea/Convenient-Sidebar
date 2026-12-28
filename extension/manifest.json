@@ -47,6 +47,7 @@
     "cookies",
     "alarms",
     "scripting",
+    "webRequest",
     "declarativeNetRequestWithHostAccess"
   ],
   "host_permissions": [

@@ -21,9 +21,15 @@
     }
   }
 
-  // 读取完嵌入配置后立即清空 window.name，避免站点通过它发现插件的注入参数。
+  // 站内后续跳转（例如点击登录）不会带上首次加载时的 hash。把精简后的嵌入配置
+  // 保存在 window.name 中，让每个新文档都能继续应用移动端 UA 与 Cookie 处理；
+  // 不保留 storage / originalHash 等一次性参数。
   try {
-    window.name = '';
+    const persistentParams = new URLSearchParams();
+    persistentParams.set('anything-copilot_webview', '');
+    if (ua) persistentParams.set('ua', ua);
+    if (sscEnabled) persistentParams.set('ssc', '1');
+    window.name = persistentParams.toString();
   } catch (_) {
     // ignore
   }
@@ -163,6 +169,17 @@
               !(/SameSite=/i.test(part) || /^Secure$/i.test(part) || /^Partitioned$/i.test(part))
           );
           parts.push('SameSite=None', 'Secure', 'Partitioned');
+          // 悬浮模式的第三方 iframe 里，浏览器可能拒收 Partitioned 的 document.cookie。
+          // 同时通知侧边栏页面，由扩展用 chrome.cookies 写入当前宿主的 Cookie 分区。
+          try {
+            window.parent.postMessage({
+              type: 'SIDEBAR_SITE_COOKIE',
+              cookie: String(value),
+              url: location.href,
+            }, '*');
+          } catch (_) {
+            // ignore
+          }
           setter.call(document, parts.join('; '));
         },
         configurable: true,
@@ -199,4 +216,72 @@
     setInterval(postStorageSnapshot, 750);
     window.addEventListener('pagehide', postStorageSnapshot);
   }
+
+  // 侧边栏 iframe 里的登录流程可能受第三方 Cookie / 弹窗限制，完全在 iframe 内
+  // 完成并不可靠。检测到登录按钮或登录页时，提示到普通标签页完成登录/扫码，
+  // 再回来刷新（Cookie 会由扩展同步）。
+  (function setupLoginHint() {
+    const LOGIN_TEXT = /登录|登入|登錄|\blog\s*in\b|\bsign\s*in\b|\blogin\b|\bsignin\b/i;
+    const normalizedText = (value) => String(value || '').replace(/\s+/g, ' ').trim();
+    const isVisible = (el) => {
+      try {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      } catch {
+        return false;
+      }
+    };
+    let reportedUrl = '';
+    const report = () => {
+      try {
+        const href = location.href;
+        if (href === reportedUrl) return;
+        reportedUrl = href;
+        window.parent.postMessage({ type: 'SIDEBAR_LOGIN_HINT', url: href }, '*');
+      } catch {
+        // ignore
+      }
+    };
+    const isLoginPage = () => {
+      try {
+        const host = location.hostname.toLowerCase();
+        const path = location.pathname.toLowerCase();
+        if (/(^|\/)(login|signin|sign_in|sign-in|passport|oauth|authorize|sso)(\/|$)/.test(path)) return true;
+        if (['accounts.google.com', 'auth.openai.com', 'login.live.com', 'passport.baidu.com',
+             'passport.weibo.com', 'graph.qq.com', 'open.weixin.qq.com'].includes(host)) return true;
+        for (const input of document.querySelectorAll('input[type="password"]')) {
+          if (isVisible(input)) return true;
+        }
+      } catch {
+        // ignore
+      }
+      return false;
+    };
+    const hasLoginControl = () => {
+      try {
+        for (const el of document.querySelectorAll('a,button,[role="button"],input[type="submit"],input[type="button"]')) {
+          if (!isVisible(el)) continue;
+          const text = normalizedText(el.innerText || el.value || el.getAttribute('aria-label') || '');
+          if (LOGIN_TEXT.test(text)) return true;
+        }
+      } catch {
+        // ignore
+      }
+      return false;
+    };
+    const check = () => {
+      if (isLoginPage() || hasLoginControl()) report();
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => setTimeout(check, 350), { once: true });
+    } else {
+      setTimeout(check, 350);
+    }
+    window.addEventListener('click', (event) => {
+      const el = event.target?.closest?.('a,button,[role="button"],input[type="submit"],input[type="button"]');
+      if (!el) return;
+      const text = normalizedText(el.innerText || el.value || el.getAttribute('aria-label') || '');
+      if (LOGIN_TEXT.test(text)) report();
+    }, true);
+  })();
 })();

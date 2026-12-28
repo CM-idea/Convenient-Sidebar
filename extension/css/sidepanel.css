@@ -570,6 +570,93 @@ body.floating-view #float-mode-button { display: none; }
   background: #2d47c7;
 }
 
+.login-tip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 5;
+  padding: 10px 12px;
+  border: 1px solid #d9e2f2;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 4px 18px rgba(35, 58, 110, 0.18);
+  color: #1f2a44;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.login-tip[hidden] {
+  display: none !important;
+}
+
+.login-tip__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.login-tip__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.login-tip__close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #7a869a;
+  font-size: 18px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.login-tip__close:hover {
+  background: #eef2f9;
+  color: #33415c;
+}
+
+.login-tip__desc {
+  margin: 4px 0 8px;
+  color: #5d6b82;
+}
+
+.login-tip__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.login-tip__btn {
+  padding: 5px 10px;
+  border: 1px solid #d5deee;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #2853a8;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.login-tip__btn:hover {
+  background: #f1f5ff;
+}
+
+.login-tip__btn--primary {
+  border-color: #3858e9;
+  background: #3858e9;
+  color: #ffffff;
+}
+
+.login-tip__btn--primary:hover {
+  background: #2d47c7;
+}
+
 .startup-frame {
   display: block;
   flex: 1;

@@ -17,42 +17,52 @@ function resolveEmbedUserAgent(baseUserAgent, requestMobile) {
   return baseUserAgent || navigator.userAgent;
 }
 
-function buildRequestHeaders(userAgent, requestMobile = false) {
-  const headers = [
-    { header: 'User-Agent', operation: 'set', value: userAgent },
-    { header: 'Sec-Fetch-Dest', operation: 'set', value: 'document' },
-    { header: 'Sec-Fetch-Site', operation: 'set', value: 'same-origin' },
-    { header: 'If-None-Match', operation: 'remove' },
-    { header: 'If-Modified-Since', operation: 'remove' },
+function buildMobileClientHintHeaders(userAgent) {
+  // 让请求头里的 UA Client Hints 与模拟的 Android Chrome 保持一致。
+  const versionMatch = String(userAgent).match(/Chrome\/(\d+)/);
+  const major = versionMatch ? versionMatch[1] : FALLBACK_CHROME_MAJOR;
+  const fullVersion = `${major}.0.0.0`;
+
+  return [
+    {
+      header: 'Sec-CH-UA',
+      operation: 'set',
+      value: `"Chromium";v="${major}", "Google Chrome";v="${major}", "Not_A Brand";v="24"`,
+    },
+    { header: 'Sec-CH-UA-Mobile', operation: 'set', value: '?1' },
+    { header: 'Sec-CH-UA-Platform', operation: 'set', value: '"Android"' },
+    { header: 'Sec-CH-UA-Platform-Version', operation: 'set', value: '"13.0.0"' },
+    { header: 'Sec-CH-UA-Model', operation: 'set', value: '"Pixel 7"' },
+    { header: 'Sec-CH-UA-Arch', operation: 'set', value: '"arm"' },
+    { header: 'Sec-CH-UA-Bitness', operation: 'set', value: '"64"' },
+    {
+      header: 'Sec-CH-UA-Full-Version-List',
+      operation: 'set',
+      value: `"Chromium";v="${fullVersion}", "Google Chrome";v="${fullVersion}", "Not_A Brand";v="24.0.0.0"`,
+    },
+    { header: 'Sec-CH-UA-WoW64', operation: 'remove' },
+    { header: 'Sec-CH-UA-Full-Version', operation: 'remove' },
   ];
+}
 
-  if (requestMobile) {
-    // 让请求头里的 UA Client Hints 与模拟的 Android Chrome 保持一致。
-    const versionMatch = String(userAgent).match(/Chrome\/(\d+)/);
-    const major = versionMatch ? versionMatch[1] : FALLBACK_CHROME_MAJOR;
-    const fullVersion = `${major}.0.0.0`;
+function buildRequestHeaders(userAgent, requestMobile = false, { fetchMetadata = true } = {}) {
+  const headers = [{ header: 'User-Agent', operation: 'set', value: userAgent }];
 
+  if (fetchMetadata) {
+    // 仅用于扩展发起的首次 iframe 加载：伪装成顶层同源文档。
+    // 站点内部跳转的 Sec-Fetch-* 是浏览器按真实场景计算的，不能改写。
     headers.push(
-      {
-        header: 'Sec-CH-UA',
-        operation: 'set',
-        value: `"Chromium";v="${major}", "Google Chrome";v="${major}", "Not_A Brand";v="24"`,
-      },
-      { header: 'Sec-CH-UA-Mobile', operation: 'set', value: '?1' },
-      { header: 'Sec-CH-UA-Platform', operation: 'set', value: '"Android"' },
-      { header: 'Sec-CH-UA-Platform-Version', operation: 'set', value: '"13.0.0"' },
-      { header: 'Sec-CH-UA-Model', operation: 'set', value: '"Pixel 7"' },
-      { header: 'Sec-CH-UA-Arch', operation: 'set', value: '"arm"' },
-      { header: 'Sec-CH-UA-Bitness', operation: 'set', value: '"64"' },
-      {
-        header: 'Sec-CH-UA-Full-Version-List',
-        operation: 'set',
-        value: `"Chromium";v="${fullVersion}", "Google Chrome";v="${fullVersion}", "Not_A Brand";v="24.0.0.0"`,
-      },
-      { header: 'Sec-CH-UA-WoW64', operation: 'remove' },
-      { header: 'Sec-CH-UA-Full-Version', operation: 'remove' }
+      { header: 'Sec-Fetch-Dest', operation: 'set', value: 'document' },
+      { header: 'Sec-Fetch-Site', operation: 'set', value: 'same-origin' }
     );
   }
+
+  headers.push(
+    { header: 'If-None-Match', operation: 'remove' },
+    { header: 'If-Modified-Since', operation: 'remove' }
+  );
+
+  if (requestMobile) headers.push(...buildMobileClientHintHeaders(userAgent));
 
   return headers;
 }
@@ -67,6 +77,27 @@ const SIDEBAR_RULE_CONDITION = {
   initiatorDomains: [chrome.runtime.id],
   resourceTypes: ['sub_frame'],
 };
+
+// 站点内部点击登录等跳转由站点文档发起，initiator 不再是扩展 ID，
+// 上面的 initiatorDomains 条件匹配不到。这类 sub_frame 导航需要按
+// “侧边栏所在的标签页”限定范围，单独放宽；否则就会变成全局移除 iframe 保护。
+function buildSidebarNavigationRule(ruleId, userAgent, requestMobile, tabIds) {
+  const ua = resolveEmbedUserAgent(userAgent, requestMobile);
+  return {
+    id: ruleId,
+    priority: 1,
+    action: {
+      type: 'modifyHeaders',
+      requestHeaders: buildRequestHeaders(ua, requestMobile, { fetchMetadata: false }),
+      responseHeaders: RESPONSE_STRIP_HEADERS,
+    },
+    condition: {
+      tabIds: [...tabIds],
+      resourceTypes: ['sub_frame'],
+      excludedInitiatorDomains: [chrome.runtime.id],
+    },
+  };
+}
 
 function buildSidebarSessionRules(userAgent, requestMobile = false) {
   return [
@@ -185,6 +216,8 @@ const SidebarEmbedRules = {
   resolveEmbedUserAgent,
   resolveMobileUserAgent,
   buildRequestHeaders,
+  buildMobileClientHintHeaders,
+  buildSidebarNavigationRule,
   buildSidebarSessionRules,
   buildSidebarDynamicRules,
   MOBILE_USER_AGENT,

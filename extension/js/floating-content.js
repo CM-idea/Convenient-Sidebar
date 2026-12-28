@@ -12,6 +12,9 @@ if (!globalThis.__convenientSidebarFloating) {
   let originalPageStyle = null;
   let pageObserver = null;
   let scanTimer = 0;
+  // 'embedded': 在侧边栏面板的 iframe 里打开（不弹小窗，靠分区 Cookie 同步登录态）
+  // 'popup': 像 Stay 一样打开独立的真实浏览器小窗（顶层页面，最稳）
+  let floatingPresentation = 'embedded';
   const shiftedFixed = new Map();
   const maxWidth = () => Math.max(160, innerWidth - RAIL - 12);
   const clamp = (value) => Math.min(Math.max(value, Math.min(280, maxWidth())), maxWidth());
@@ -141,9 +144,30 @@ if (!globalThis.__convenientSidebarFloating) {
     });
     scheduleFixedScan();
   }
+  function openFloatingPopup(url, title = '', requestMobile = false, shortcutId = '') {
+    if (!/^https?:\/\//i.test(url || '')) return;
+    chrome.runtime.sendMessage({
+      type: 'FLOATING_OPEN_POPUP',
+      url,
+      title,
+      requestMobile: Boolean(requestMobile),
+      shortcutId,
+    }, (reply) => {
+      if (chrome.runtime.lastError || reply?.ok === false) {
+        console.warn('[便捷边栏] 打开悬浮小窗失败:', chrome.runtime.lastError || reply?.error);
+      }
+    });
+  }
+
   function showPanel(id) {
     if (!panel || (id !== '__add__' && id !== 'bm-default-home' &&
       !shortcuts.some((item) => item.id === id))) return;
+    const shortcut = shortcuts.find((item) => item.id === id);
+    // 选择“独立小窗”时，站点快捷方式用真实 popup 窗口加载顶层页面（Stay 的做法）。
+    if (floatingPresentation === 'popup' && shortcut && !isHome(shortcut) && /^https?:\/\//i.test(shortcut.url || '')) {
+      openFloatingPopup(shortcut.url, shortcut.title || '', Boolean(shortcut.requestMobile), shortcut.id);
+      return;
+    }
     if (selectedId === id) { hidePanel(); return; }
     selectedId = id;
     selectedPage = null;
@@ -164,6 +188,10 @@ if (!globalThis.__convenientSidebarFloating) {
   }
   function showPageUrl(url, title = '', requestMobile = false) {
     if (!panel || !/^https?:\/\//i.test(url || '')) return;
+    if (floatingPresentation === 'popup') {
+      openFloatingPopup(url, title || '', Boolean(requestMobile));
+      return;
+    }
     selectedId = FLOATING_PAGE_ID;
     let fallbackTitle = '便捷边栏';
     try { fallbackTitle = new URL(url).hostname || fallbackTitle; } catch {}
@@ -425,10 +453,25 @@ if (!globalThis.__convenientSidebarFloating) {
     if (message?.type === 'FLOATING_CLOSE') {
       hideRail();
       respond({ ok: true });
+      return;
+    }
+    if (message?.type === 'FLOATING_REFRESH_FRAME') {
+      try {
+        frame?.contentWindow?.postMessage(
+          { type: 'SIDEBAR_FLOATING_REFRESH' },
+          new URL(chrome.runtime.getURL('')).origin
+        );
+        respond({ ok: true });
+      } catch (error) {
+        respond({ ok: false, error: String(error) });
+      }
     }
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.shortcuts) refreshShortcuts().catch(() => {});
+    if (area === 'local' && changes.floatingPresentation) {
+      floatingPresentation = changes.floatingPresentation.newValue === 'popup' ? 'popup' : 'embedded';
+    }
     if (area === 'local' && changes.panelDisplayMode) {
       if (changes.panelDisplayMode.newValue !== 'floating') hideRail();
       else chrome.runtime.sendMessage({ type: 'FLOATING_STATE' }, (state) => {
@@ -442,6 +485,9 @@ if (!globalThis.__convenientSidebarFloating) {
       else hideRail();
     });
   });
+  chrome.storage.local.get('floatingPresentation').then((saved) => {
+    floatingPresentation = saved.floatingPresentation === 'popup' ? 'popup' : 'embedded';
+  }).catch(() => {});
   chrome.runtime.sendMessage({ type: 'FLOATING_STATE' }, (state) => {
     if (!chrome.runtime.lastError && state?.open) showRail().catch(() => {});
   });
